@@ -90,6 +90,15 @@ public class TestMailWeb {
 	}
 
 	@Test
+	void loginIgnoresCaseAndSpaces() throws Exception {
+		MailWebFixture.Browser b = fx.browser();
+		String name = " " + Character.toUpperCase(MailWebFixture.ANN.charAt(0)) + MailWebFixture.ANN.substring(1) + " ";
+		HttpResponse<String> r = b.login(name, "secret");
+		assertEquals(200, r.statusCode(), r.body());
+		assertTrue(b.json(b.get("/api/session")).get("loggedIn").bool());
+	}
+
+	@Test
 	void unknownUserIsRefusedWithoutAnyServerLookup() throws Exception {
 		int before = fx.lookups.get();
 		MailWebFixture.Browser b = fx.browser();

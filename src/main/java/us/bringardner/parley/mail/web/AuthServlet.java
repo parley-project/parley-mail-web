@@ -106,6 +106,8 @@ public class AuthServlet extends HttpServlet {
 			}
 		}
 		String name = req.getParameter("name");
+		// a mail address is not case sensitive and a phone may capitalize the first letter: the user is its lower case form
+		name = name == null ? null : name.trim().toLowerCase(java.util.Locale.ROOT);
 		String password = req.getParameter("password");
 		UserRegistry registry = (UserRegistry) getServletContext().getAttribute(MailWebListener.REGISTRY);
 		ServerLocator locator = (ServerLocator) getServletContext().getAttribute(MailWebListener.LOCATOR);
