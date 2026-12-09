@@ -105,6 +105,13 @@
 			<scope>test</scope>
 		</dependency>
 		<dependency>
+			<!-- Tomcat's default web.xml names the JSP servlet -->
+			<groupId>org.apache.tomcat.embed</groupId>
+			<artifactId>tomcat-embed-jasper</artifactId>
+			<version>${tomcat.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
 			<groupId>us.bringardner.parley</groupId>
 			<artifactId>parley-mail</artifactId>
 			<version>${project.version}</version>
@@ -123,6 +130,20 @@
 		<dependency>
 			<groupId>us.bringardner.parley</groupId>
 			<artifactId>parley-files</artifactId>
+			<version>${project.version}</version>
+			<type>test-jar</type>
+			<classifier>tests</classifier>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>us.bringardner.parley</groupId>
+			<artifactId>parley-logging</artifactId>
+			<version>${project.version}</version>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>us.bringardner.parley</groupId>
+			<artifactId>parley-logging</artifactId>
 			<version>${project.version}</version>
 			<type>test-jar</type>
 			<classifier>tests</classifier>
