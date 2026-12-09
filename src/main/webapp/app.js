@@ -18,7 +18,10 @@
 				apply: function (value) { document.documentElement.style.setProperty('--mail-font', value + 'px'); } },
 			{ key: 'density', label: 'Message list', type: 'choice', default: 'comfortable',
 				options: [{ value: 'comfortable', label: 'Comfortable' }, { value: 'compact', label: 'Compact' }],
-				apply: function (value) { document.body.classList.toggle('compact', value === 'compact'); } }
+				apply: function (value) { document.body.classList.toggle('compact', value === 'compact'); } },
+			{ key: 'messageFont', label: 'Message text', type: 'choice', default: 'page',
+				options: [{ value: 'page', label: 'Same font as the page' }, { value: 'fixed', label: 'Fixed-width font' }],
+				apply: function (value) { document.body.classList.toggle('fixed-text', value === 'fixed'); } }
 		]
 	}).then(function () {
 		if (typeof ParleyLook !== 'undefined') {
