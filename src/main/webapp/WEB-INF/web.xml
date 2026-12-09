@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<web-app xmlns="https://jakarta.ee/xml/ns/jakartaee"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="https://jakarta.ee/xml/ns/jakartaee https://jakarta.ee/xml/ns/jakartaee/web-app_6_0.xsd"
+	version="6.0" metadata-complete="true">
+
+	<display-name>Parley Mail</display-name>
+
+	<!-- The suite's settings files, comma separated, a later one wins (parley-mail.properties, then
+	     parley-mail-web.properties). Empty: the parley.mail.web.settings system property, else
+	     parley-mail.properties and parley-mail-web.properties in /etc/parley (or the folder PARLEY_CONF names). -->
+	<context-param>
+		<param-name>parley.mail.web.settings</param-name>
+		<param-value></param-value>
+	</context-param>
+
+	<listener>
+		<listener-class>us.bringardner.parley.mail.web.MailWebListener</listener-class>
+	</listener>
+
+	<servlet>
+		<servlet-name>auth</servlet-name>
+		<servlet-class>us.bringardner.parley.mail.web.AuthServlet</servlet-class>
+	</servlet>
+	<servlet-mapping>
+		<servlet-name>auth</servlet-name>
+		<url-pattern>/api/session</url-pattern>
+		<url-pattern>/api/login</url-pattern>
+		<url-pattern>/api/logout</url-pattern>
+	</servlet-mapping>
+
+	<servlet>
+		<servlet-name>mail</servlet-name>
+		<servlet-class>us.bringardner.parley.mail.web.MailServlet</servlet-class>
+	</servlet>
+	<servlet-mapping>
+		<servlet-name>mail</servlet-name>
+		<url-pattern>/api/mail/*</url-pattern>
+	</servlet-mapping>
+
+	<session-config>
+		<session-timeout>30</session-timeout>
+		<cookie-config>
+			<http-only>true</http-only>
+			<!-- set to true when the pages are served over HTTPS (they should be, outside development) -->
+			<secure>false</secure>
+			<!-- SameSite=Strict is set by MailWebListener: Eclipse WTP can't read <attribute> here -->
+		</cookie-config>
+		<tracking-mode>COOKIE</tracking-mode>
+	</session-config>
+
+	<welcome-file-list>
+		<welcome-file>index.html</welcome-file>
+	</welcome-file-list>
+</web-app>
