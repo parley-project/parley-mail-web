@@ -82,7 +82,23 @@ final class MailWebFixture implements AutoCloseable {
 		System.setProperty(WebSettings.SMTP_PORT, Integer.toString(smtp.getLocalPort()));
 		System.setProperty(WebSettings.SMTP_SECURITY, "NONE");
 
+		System.setProperty(WebSettings.MAX_ATTACHMENT_MB, "1");
 		web = new DevServer(0, "/mail", DevServer.webappDirectory(), f.createTempDirectory("mailwebtomcat"));
+		// the web application finds its servers through this: it counts the questions
+		ServerLocator fixed = new FixedServerLocator(new WebSettings().imap(), new WebSettings().submission(), null);
+		web.getContext().getServletContext().setAttribute(MailWebListener.LOCATOR, new ServerLocator() {
+			@Override
+			public Endpoint imap(String domain) throws IOException {
+				lookups.incrementAndGet();
+				return fixed.imap(domain);
+			}
+
+			@Override
+			public Endpoint submission(String domain) throws IOException {
+				lookups.incrementAndGet();
+				return fixed.submission(domain);
+			}
+		});
 		web.start();
 		base = "http://localhost:" + web.getPort() + "/mail";
 	}
@@ -93,7 +109,7 @@ final class MailWebFixture implements AutoCloseable {
 		smtp.stop();
 		imap.stop();
 		for(String k : new String[] { WebSettings.USERS, WebSettings.IMAP_HOST, WebSettings.IMAP_PORT, WebSettings.IMAP_SECURITY,
-				WebSettings.SMTP_HOST, WebSettings.SMTP_PORT, WebSettings.SMTP_SECURITY }) {
+				WebSettings.SMTP_HOST, WebSettings.SMTP_PORT, WebSettings.SMTP_SECURITY, WebSettings.MAX_ATTACHMENT_MB }) {
 			System.clearProperty(k);
 		}
 		MailTestSupport.deleteAll(root);

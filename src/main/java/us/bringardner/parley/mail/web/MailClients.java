@@ -66,26 +66,27 @@ final class MailClients {
 		}
 		char[] pw = session.password();
 		try (SmtpClient c = new SmtpClient(e.getHost(), e.getPort(), settings.timeoutMs(), settings.timeoutMs())) {
-			expect(c.hello(localName()));
+			expect("the greeting", c.readReply()); // the client doesn't read it itself
+			expect("EHLO", c.hello(localName()));
 			if( e.getSecurity() != Endpoint.Security.NONE ) {
-				expect(c.startTls(!settings.trustAll()));
-				expect(c.hello(localName()));
+				expect("STARTTLS", c.startTls(!settings.trustAll()));
+				expect("EHLO", c.hello(localName()));
 			}
-			expect(c.authPlain(session.user(), new String(pw)));
-			expect(c.command("MAIL FROM:<" + session.user() + ">"));
+			expect("AUTH", c.authPlain(session.user(), new String(pw)));
+			expect("MAIL", c.command("MAIL FROM:<" + session.user() + ">"));
 			for(Address a : recipients) {
-				expect(c.command("RCPT TO:<" + a.getUser() + "@" + a.getDomain() + ">"));
+				expect("RCPT", c.command("RCPT TO:<" + a.getUser() + "@" + a.getDomain() + ">"));
 			}
-			expect(c.data(new ByteArrayInputStream(message)));
+			expect("DATA", c.data(new ByteArrayInputStream(message)));
 			c.quit();
 		} finally {
 			Arrays.fill(pw, '\0');
 		}
 	}
 
-	private static void expect(SmtpClient.Reply r) throws IOException {
+	private static void expect(String step, SmtpClient.Reply r) throws IOException {
 		if( !r.isPositive() ) {
-			throw new IOException("The mail server refused: " + r);
+			throw new IOException("The mail server refused " + step + ": " + r);
 		}
 	}
 
