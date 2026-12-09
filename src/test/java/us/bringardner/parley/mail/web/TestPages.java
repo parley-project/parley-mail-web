@@ -44,6 +44,15 @@ public class TestPages {
 	}
 
 	@Test
+	void aBrowserMustAskBeforeItReusesAPage() throws Exception {
+		MailWebFixture.Browser b = fx.browser();
+		for(String path : new String[] { "/", "/app.js", "/app.css" }) {
+			HttpResponse<String> r = b.get(path);
+			assertEquals("no-cache", r.headers().firstValue("Cache-Control").orElse(""), path);
+		}
+	}
+
+	@Test
 	void everyElementTheScriptNamesIsInThePage() throws Exception {
 		MailWebFixture.Browser b = fx.browser();
 		String html = b.get("/").body();

@@ -12,7 +12,8 @@ import jakarta.servlet.http.HttpServletResponse;
 /**
  * The headers every answer has: no sniffing of types, no referrer, framed only by this site (the sandboxed frame
  * that shows a message), and a Content-Security-Policy that lets the pages load only from this site. The
- * servlets that show a message's HTML or an attachment set a policy of their own, stricter still.
+ * servlets that show a message's HTML or an attachment set a policy of their own, stricter still. Nothing is used from
+ * a browser's cache without asking the server first (Cache-Control: no-cache).
  *
  * @author Tony Bringardner
  */
@@ -29,6 +30,9 @@ public class SecurityHeaders implements Filter {
 			r.setHeader("Referrer-Policy", "no-referrer");
 			r.setHeader("X-Frame-Options", "SAMEORIGIN");
 			r.setHeader("Content-Security-Policy", POLICY);
+			// a browser asks the server before it shows a page it kept, so a new version is seen at once (the ETag makes the ask cheap);
+			// a servlet that sends an attachment can set a policy of its own
+			r.setHeader("Cache-Control", "no-cache");
 		}
 		chain.doFilter(request, response);
 	}
