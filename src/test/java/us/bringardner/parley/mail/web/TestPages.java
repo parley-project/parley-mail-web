@@ -60,6 +60,15 @@ public class TestPages {
 	}
 
 	@Test
+	void theHeadersAreSet() throws Exception {
+		MailWebFixture.Browser b = fx.browser();
+		HttpResponse<String> page = b.get("/");
+		assertEquals("nosniff", page.headers().firstValue("X-Content-Type-Options").get());
+		assertTrue(page.headers().firstValue("Content-Security-Policy").get().contains("frame-ancestors 'none'"));
+		assertEquals("SAMEORIGIN", page.headers().firstValue("X-Frame-Options").get());
+	}
+
+	@Test
 	void theApiIsNotThePage() throws Exception {
 		MailWebFixture.Browser b = fx.browser();
 		assertEquals(401, b.get("/api/mail/folders").statusCode());

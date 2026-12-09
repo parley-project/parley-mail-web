@@ -1,0 +1,82 @@
+# parley-mail-web
+
+Web mail for the Parley mail suite: a war with the context root **mail**, where the suite's mail users read
+and send their mail in a browser. It looks like the other Parley web applications (the `parley-brand` look, with its
+Look and feel dialog for themes) and is a *client* of the suite's servers: it reads mail from an IMAP server and
+sends it through an SMTP submission server, as any mail program does, and logs users in with the suite's user
+registry.
+
+## What it does
+
+- Log in with the mail address and password. Only a user of the suite's user registry (the same users file as the
+  mail servers, the admin, FTP and fsh) can log in. The registry decides first: an unknown user is refused
+  before any server is looked up.
+- Folders with unread counts; create, rename and delete folders (Inbox and the special folders stay).
+- The messages of a folder, a page at a time, newest first; search by subject, sender and recipient.
+- Read a message: headers, plain text, or its HTML made safe (see below), attachments to download.
+- Reply, reply to all, forward, compose with attachments; Cc and Bcc; save and edit drafts.
+- Flag, mark unread, move, delete (to Trash; deleting in Trash is for good).
+- A copy of every sent message is saved in Sent (with its Bcc line).
+
+## Finding the mail servers
+
+The user's mail domain is the part of the user name after the `@`. The servers are found with DNS, as mail
+programs do (RFC 6186):
+
+| | |
+|---|---|
+| IMAP | the SRV record `_imaps._tcp.DOMAIN` (TLS), then `_imap._tcp.DOMAIN` (STARTTLS) |
+| sending | the SRV record `_submission._tcp.DOMAIN` (STARTTLS, port 587) |
+| no SRV record | the host `mail.DOMAIN` if it has an address, else the domain's first MX host; IMAP over TLS on 993, submission with STARTTLS on 587 |
+
+A server's certificate is checked (set `parley.mail.web.trustAllCertificates=true` only for a test). Sending uses
+STARTTLS; the server's own settings can replace DNS for either server (below), which is also how the tests and a
+development setup point at their servers. The answers are kept for five minutes.
+
+## Settings
+
+A setting is the environment variable (its name in upper case with dots as underscores), else the system
+property, else the settings files: `parley-mail.properties`, then `parley-mail-web.properties` in the suite's
+settings folder (`/etc/parley`, or the folder `PARLEY_CONF` names; a later file wins). Or name the files with the
+context parameter or system property `parley.mail.web.settings` (comma separated).
+
+| Setting | |
+|---|---|
+| `parley.mail.users` | the suite's users file (a path or a `filesource:` URL): **needed**; the same file the mail servers use |
+| `parley.mail.web.imap.host`, `.port`, `.security` | the IMAP server, in place of DNS (security `TLS`, `STARTTLS` or `NONE`; default `TLS` and 993) |
+| `parley.mail.web.smtp.host`, `.port`, `.security` | the submission server, in place of DNS (default `STARTTLS` and 587) |
+| `parley.mail.web.trustAllCertificates` | accept any server certificate (default `false`) |
+| `parley.mail.web.maxAttachmentMb` | the most in attachments of one message (default 25) |
+| `parley.mail.web.pageSize` | messages in a page (default 50) |
+| `parley.mail.web.timeoutMs` | connect and read timeout of the servers (default 30000) |
+
+## Safety
+
+- Login: a header a form on another site can't send, a same-origin check, five failures from one address lock it for
+  a minute, failures are answered slowly and always the same way, a new session id at login, a CSRF token for every
+  change, session cookie HttpOnly and SameSite=Strict (set `<secure>` in `web.xml` when the pages are served over
+  HTTPS, as they should be).
+- The user's password is kept in the session (the mail servers need it for each connection) and wiped when the session
+  ends. Set a short session timeout.
+- A message's HTML is made safe twice: an allow-list sanitizer (no scripts, no styles that load anything, links only to
+  http, https and mailto, images only from the message itself), and a page with a strict Content-Security-Policy shown
+  in a sandboxed frame. Remote images (trackers) are blocked until the reader asks for them.
+- Attachments are always downloaded, never shown by the browser (except images the page shows itself).
+
+## Building and deploying
+
+```
+mvn package          # target/mail.war
+```
+
+Copy `mail.war` to Tomcat 10.1's `webapps`: it is served at `/mail` and needs the setting `parley.mail.users`
+(for example in `/etc/parley/parley-mail.properties`, which the mail suite already has).
+
+## Running it while developing
+
+- `DevServer` (test sources): Run As > Java Application, then open http://localhost:8080/mail/. Give it the settings
+  above as system properties.
+- `DevMail` (test sources): starts a real IMAP and SMTP server, two users (ann@example.test and bob@example.test,
+  password `secret`) and a few messages, and runs the web mail on them.
+
+The tests run the web application in an embedded Tomcat against a real IMAP server and a real SMTP submission server.
