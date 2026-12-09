@@ -167,7 +167,7 @@ public class MailServlet extends HttpServlet {
 	}
 
 	private void serverFailed(HttpServletResponse resp, IOException e) throws IOException {
-		getServletContext().log("mail: " + e);
+		MailLog.LOG.log(System.Logger.Level.WARNING, "mail: " + e.getMessage(), e);
 		String why = "the mail server could not do that";
 		if( e instanceof ImapException && ((ImapException) e).getServerText() != null ) {
 			why = ((ImapException) e).getServerText();
@@ -883,7 +883,7 @@ public class MailServlet extends HttpServlet {
 				return null;
 			});
 		} catch (IOException | RuntimeException e) {
-			getServletContext().log("mail: the message was sent but not saved in Sent: " + e);
+			MailLog.LOG.log(System.Logger.Level.WARNING, "mail: the message was sent but not saved in Sent: " + e, e);
 			saved = false;
 		}
 		for(String id : b.uploadIds) {
@@ -921,7 +921,7 @@ public class MailServlet extends HttpServlet {
 				return null;
 			});
 		} catch (IOException | RuntimeException e) {
-			getServletContext().log("mail: can't remove the old draft: " + e);
+			MailLog.LOG.log(System.Logger.Level.WARNING, "mail: can't remove the old draft: " + e, e);
 		}
 	}
 }

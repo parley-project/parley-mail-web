@@ -147,7 +147,7 @@ public class AuthServlet extends HttpServlet {
 					} catch (ImapException e) {
 						refused = true;
 					} catch (IOException e) {
-						getServletContext().log("mail: no mail server for " + user + ": " + e.getMessage());
+						MailLog.LOG.log(System.Logger.Level.WARNING, "mail: no mail server for " + user + ": " + e.getMessage());
 						json(resp, 503, "{\"error\":\"the mail server is not available\"}");
 						return;
 					}

@@ -57,7 +57,7 @@ public class MailWebListener implements ServletContextListener {
 			return WebSettings.read(names);
 		} catch (IOException | RuntimeException e) {
 			// a settings file that is named and can't be read stops the application
-			ctx.log("mail: can't read the settings " + names + ": " + e.getMessage());
+			MailLog.LOG.log(System.Logger.Level.ERROR, "mail: can't read the settings " + names + ": " + e.getMessage());
 			throw new IllegalStateException("mail: can't read the settings " + names + ": " + e.getMessage(), e);
 		}
 	}
@@ -74,7 +74,7 @@ public class MailWebListener implements ServletContextListener {
 			return registry;
 		} catch (IOException | RuntimeException e) {
 			// nobody can log in until the file is there and the application is started again
-			ctx.log("mail: can't read the users: " + e.getMessage());
+			MailLog.LOG.log(System.Logger.Level.ERROR, "mail: can't read the users: " + e.getMessage());
 			return new us.bringardner.parley.iam.registry.BasicUserRegistry();
 		}
 	}
@@ -87,7 +87,7 @@ public class MailWebListener implements ServletContextListener {
 			try {
 				((UserRegistry) r).close();
 			} catch (IOException e) {
-				ctx.log("mail: closing the users: " + e.getMessage());
+				MailLog.LOG.log(System.Logger.Level.WARNING, "mail: closing the users: " + e.getMessage());
 			}
 		}
 	}
