@@ -14,7 +14,7 @@ import us.bringardner.parley.files.FileSourceFactory;
 /**
  * Runs the web application in an embedded Tomcat, straight from the project: Run As (or Debug As)
  * &gt; Java Application in Eclipse, then open http://localhost:8080/mail/. The settings are the system
- * properties and environment variables the suite uses ({@code parley.mail.users} ...). The pages
+ * properties and environment variables the suite uses ({@code parley.iam.registry} ...). The pages
  * (src/main/webapp) are served from the project, so a change to them shows on the next reload; the classes
  * come from the launch's class path. Tomcat's folders are on the local disk (FileProxies): Tomcat reads
  * them itself, by their paths.

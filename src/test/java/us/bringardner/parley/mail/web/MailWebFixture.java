@@ -74,7 +74,8 @@ final class MailWebFixture implements AutoCloseable {
 		smtp.setLoginFailureDelay(0);
 		smtp.startAndWait(10000);
 
-		System.setProperty(WebSettings.USERS, users.getAbsolutePath());
+		System.setProperty(WebSettings.REGISTRY, FileUserRegistry.class.getName());
+		System.setProperty(WebSettings.REGISTRY_FILE, users.getAbsolutePath());
 		System.setProperty(WebSettings.IMAP_HOST, "localhost");
 		System.setProperty(WebSettings.IMAP_PORT, Integer.toString(imap.getLocalPort()));
 		System.setProperty(WebSettings.IMAP_SECURITY, "NONE");
@@ -108,7 +109,7 @@ final class MailWebFixture implements AutoCloseable {
 		web.stop();
 		smtp.stop();
 		imap.stop();
-		for(String k : new String[] { WebSettings.USERS, WebSettings.IMAP_HOST, WebSettings.IMAP_PORT, WebSettings.IMAP_SECURITY,
+		for(String k : new String[] { WebSettings.REGISTRY, WebSettings.REGISTRY_FILE, WebSettings.IMAP_HOST, WebSettings.IMAP_PORT, WebSettings.IMAP_SECURITY,
 				WebSettings.SMTP_HOST, WebSettings.SMTP_PORT, WebSettings.SMTP_SECURITY, WebSettings.MAX_ATTACHMENT_MB }) {
 			System.clearProperty(k);
 		}

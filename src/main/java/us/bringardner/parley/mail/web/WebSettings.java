@@ -35,7 +35,12 @@ import us.bringardner.parley.net.server.ServerMain;
 public final class WebSettings {
 
 	public static final String SETTINGS_PARAM = "parley.mail.web.settings";
-	public static final String USERS = "parley.mail.users";
+	/** the prefix of this application's own settings, the one its user registry is initialized with */
+	public static final String PREFIX = "parley.mail.web";
+	/** the class of the suite's user registry */
+	public static final String REGISTRY = "parley.iam.registry";
+	/** the users file of a file registry */
+	public static final String REGISTRY_FILE = "parley.iam.registry.file";
 	public static final String IMAP_HOST = "parley.mail.web.imap.host";
 	public static final String IMAP_PORT = "parley.mail.web.imap.port";
 	public static final String IMAP_SECURITY = "parley.mail.web.imap.security";
@@ -129,12 +134,6 @@ public final class WebSettings {
 	public boolean getBoolean(String key, boolean dflt) {
 		String v = get(key);
 		return v == null ? dflt : Boolean.parseBoolean(v);
-	}
-
-	/** the suite's users file, or null when no setting names it */
-	public FileSource usersFile() throws IOException {
-		String u = get(USERS);
-		return u == null ? null : fileOf(u);
 	}
 
 	/** the IMAP server the settings name, or null (find it with DNS) */

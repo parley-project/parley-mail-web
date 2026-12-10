@@ -42,7 +42,8 @@ context parameter or system property `parley.mail.web.settings` (comma separated
 
 | Setting | |
 |---|---|
-| `parley.mail.users` | the suite's users file (a path or a `filesource:` URL): **needed**; the same file the mail servers use |
+| `parley.iam.registry` | the class of the suite's user registry (made with its no-argument constructor and initialized with the prefix `parley.mail.web`): **needed**, the same one the mail servers use. The application doesn't start without it, or if it can't be made |
+| `parley.iam.registry.file` | for a file registry (`us.bringardner.parley.net.server.FileUserRegistry`), its users file (a path or a `filesource:` URL), unless `parley.mail.web.file` names one |
 | `parley.mail.web.imap.host`, `.port`, `.security` | the IMAP server, in place of DNS (security `TLS`, `STARTTLS` or `NONE`; default `TLS` and 993) |
 | `parley.mail.web.smtp.host`, `.port`, `.security` | the submission server, in place of DNS (default `STARTTLS` and 587) |
 | `parley.mail.web.trustAllCertificates` | accept any server certificate (default `false`) |
@@ -69,7 +70,7 @@ context parameter or system property `parley.mail.web.settings` (comma separated
 mvn package          # target/mail.war
 ```
 
-Copy `mail.war` to Tomcat 10.1's `webapps`: it is served at `/mail` and needs the setting `parley.mail.users`
+Copy `mail.war` to Tomcat 10.1's `webapps`: it is served at `/mail` and needs the settings `parley.iam.registry` and, for a file registry, `parley.iam.registry.file`
 (for example in `/etc/parley/parley-mail.properties`, which the mail suite already has).
 
 ## Running it while developing
