@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src 'self'; connect-src 'self'">
+<title>Parley Mail</title>
+<link rel="stylesheet" href="parley-look/look.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="parley-look-page">
+<form id="login" hidden>
+	<h1>Parley Mail</h1>
+	<label>Mail address <input id="name" name="name" type="email" inputmode="email" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus required></label>
+	<label>Password <input id="password" name="password" type="password" autocomplete="current-password" required></label>
+	<button type="submit" class="parley-look-button">Log in</button>
+	<p id="error" role="alert"></p>
+	<div id="loginLook"></div>
+</form>
+
+<div id="app" hidden>
+	<header>
+		<button id="menu" type="button" class="parley-look-button narrow" title="Folders">&#9776;</button>
+		<span id="who"></span>
+		<form id="searchForm" role="search"><input id="search" type="search" placeholder="Search this folder" aria-label="Search this folder"></form>
+		<span id="look"></span>
+		<button id="logout" type="button" class="parley-look-button">Log out</button>
+	</header>
+	<div id="status" role="status"></div>
+	<main id="panes">
+		<nav id="folders" aria-label="Folders">
+			<button id="compose" type="button" class="parley-look-button">New message</button>
+			<ul id="folderList"></ul>
+			<button id="folderMenu" type="button" class="link">Manage folders&hellip;</button>
+		</nav>
+		<section id="listPane" aria-label="Messages">
+			<div id="pager"><button id="prev" type="button" class="link">&lsaquo; Newer</button> <span id="range"></span> <button id="next" type="button" class="link">Older &rsaquo;</button></div>
+			<ul id="messageList"></ul>
+		</section>
+		<article id="reader" aria-label="Message">
+			<div id="empty">Select a message to read it.</div>
+			<div id="message" hidden>
+				<div class="bar">
+					<button id="back" type="button" class="link narrow">&lsaquo; Messages</button>
+					<button id="reply" type="button" class="parley-look-button">Reply</button>
+					<button id="replyAll" type="button" class="parley-look-button">Reply all</button>
+					<button id="forward" type="button" class="parley-look-button">Forward</button>
+					<button id="editDraft" type="button" class="parley-look-button" hidden>Edit draft</button>
+					<button id="flag" type="button" class="parley-look-button">Flag</button>
+					<button id="unread" type="button" class="parley-look-button">Mark unread</button>
+					<select id="moveTo" aria-label="Move to"></select>
+					<button id="delete" type="button" class="parley-look-button">Delete</button>
+				</div>
+				<h2 id="subject"></h2>
+				<dl id="headers"></dl>
+				<ul id="attachments"></ul>
+				<div class="bar" id="viewBar" hidden>
+					<button id="showText" type="button" class="link">Plain text</button>
+					<button id="showHtml" type="button" class="link">Formatted</button>
+					<button id="images" type="button" class="link">Load remote images</button>
+				</div>
+				<pre id="text"></pre>
+				<iframe id="html" title="Message" sandbox="allow-popups allow-popups-to-escape-sandbox" referrerpolicy="no-referrer" hidden></iframe>
+			</div>
+		</article>
+	</main>
+</div>
+
+<dialog id="composer">
+	<form id="composeForm" method="dialog">
+		<h2 id="composeTitle">New message</h2>
+		<label>To <input id="to" autocomplete="off"></label>
+		<label id="ccRow" hidden>Cc <input id="cc" autocomplete="off"></label>
+		<label id="bccRow" hidden>Bcc <input id="bcc" autocomplete="off"></label>
+		<div class="links"><button id="showCc" type="button" class="link">Cc</button> <button id="showBcc" type="button" class="link">Bcc</button></div>
+		<label>Subject <input id="composeSubject" autocomplete="off"></label>
+		<textarea id="body" rows="14" aria-label="Message"></textarea>
+		<ul id="files"></ul>
+		<div class="bar">
+			<label class="parley-look-button attach">Attach files <input id="attach" type="file" multiple hidden></label>
+			<span id="composeStatus" role="status"></span>
+			<button id="send" type="button" class="parley-look-button">Send</button>
+			<button id="saveDraft" type="button" class="parley-look-button">Save draft</button>
+			<button id="discard" type="button" class="parley-look-button">Close</button>
+		</div>
+	</form>
+</dialog>
+
+<dialog id="folderDialog">
+	<form method="dialog">
+		<h2>Folders</h2>
+		<label>Folder <select id="folderPick"></select></label>
+		<label>Name <input id="folderName" autocomplete="off"></label>
+		<div class="bar">
+			<button id="folderCreate" type="button" class="parley-look-button">Create</button>
+			<button id="folderRename" type="button" class="parley-look-button">Rename</button>
+			<button id="folderDelete" type="button" class="parley-look-button">Delete</button>
+			<button id="folderClose" type="button" class="parley-look-button">Close</button>
+		</div>
+		<p id="folderError" role="alert"></p>
+	</form>
+</dialog>
+
+<script src="parley-look/look.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
