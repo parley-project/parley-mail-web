@@ -26,8 +26,8 @@ import us.bringardner.parley.iam.UserRegistry;
  * never catches the same name in another domain); a name already used by a user, a group or another account's alias is
  * refused, and so are the role names in {@link #RESERVED}; at most {@link #MAX_ALIASES} per user</li>
  * <li>a forward is the user's attribute {@code forward}, addresses separated by {@code ;}: at most {@link #MAX_FORWARDS}
- * (confirmed and waiting together), never the user's own address; an address that is not a user of the registry waits
- * as {@code forward.pending.<id>=<expires>;<address>} until its owner uses the link in the message mailed to it</li>
+ * (confirmed and waiting together), never the user's own address; every new address, a user of the registry or not,
+ * waits as {@code forward.pending.<id>=<expires>;<address>} until its owner uses the link in the message mailed to it</li>
  * </ul>
  *
  * @author Tony Bringardner
@@ -255,7 +255,7 @@ final class AccountService {
 		}
 	}
 
-	/** the result of asking to forward: an address in the registry is forwarded at once, another waits for its owner */
+	/** the result of asking to forward: the address waits for its owner to confirm it, unless it is already forwarded to */
 	static final class ForwardResult {
 		final boolean active;
 		/** for an address that waits: the id for the link, else null */
@@ -301,13 +301,6 @@ final class AccountService {
 		}
 		if( now.size() + waiting >= MAX_FORWARDS ) {
 			throw new IllegalArgumentException("at most " + MAX_FORWARDS + " forwarding addresses (waiting ones count)");
-		}
-		ParleyPrincipal inside = registry.findPrincipal(a);
-		if( inside != null && inside.getKind() == UserRegistry.Kind.USER ) {
-			List<String> next = new ArrayList<>(now);
-			next.add(a);
-			apply(p, new PrincipalChanges().setAttribute(p.getName(), FORWARD, String.join(";", next)));
-			return new ForwardResult(true, null, 0, a);
 		}
 		String id = newId();
 		long expires = time + PENDING_MS;

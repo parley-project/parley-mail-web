@@ -92,13 +92,19 @@ public class TestAccountService {
 	}
 
 	@Test
-	public void aForwardToAUserOfTheRegistryIsUsedAtOnce() throws Exception {
+	public void aForwardToAUserOfTheRegistryAlsoWaitsForItsOwnerToConfirm() throws Exception {
 		AccountService.ForwardResult r = service.addForward("tony@b.test", "pat@b.test");
-		assertTrue(r.active);
-		assertNull(r.pendingId);
+		assertFalse(r.active);
+		assertTrue(r.pendingId.matches("[0-9a-f]{32}"), r.pendingId);
+		assertTrue(service.account("tony@b.test").forwards.isEmpty(), "not used yet");
+		assertFalse(text().contains("forward=pat@b.test"), text());
+		assertThrows(IllegalArgumentException.class, () -> service.addForward("tony@b.test", "pat@b.test"), "already waiting");
+		assertTrue(service.confirm("tony@b.test", r.pendingId));
 		assertEquals(List.of("pat@b.test"), service.account("tony@b.test").forwards);
 		assertTrue(text().contains("forward=pat@b.test"), text());
-		service.addForward("tony@b.test", "pat@b.test"); // the same again changes nothing
+		AccountService.ForwardResult again = service.addForward("tony@b.test", "pat@b.test"); // already used: nothing to confirm
+		assertTrue(again.active);
+		assertNull(again.pendingId);
 		assertEquals(1, service.account("tony@b.test").forwards.size());
 		service.removeForward("tony@b.test", "PAT@b.test");
 		assertTrue(service.account("tony@b.test").forwards.isEmpty());
@@ -150,7 +156,7 @@ public class TestAccountService {
 		for(int i = 1; i < AccountService.MAX_FORWARDS; i++) {
 			service.addForward("tony@b.test", "a" + i + "@home.example");
 		}
-		service.addForward("tony@b.test", "pat@b.test"); // the fifth, confirmed and waiting together
+		service.addForward("tony@b.test", "pat@b.test"); // the fifth, waiting with the others
 		assertThrows(IllegalArgumentException.class, () -> service.addForward("tony@b.test", "six@home.example"));
 	}
 
