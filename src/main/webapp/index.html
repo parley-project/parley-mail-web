@@ -24,6 +24,14 @@
 		<span id="who"></span>
 		<form id="searchForm" role="search"><input id="search" type="search" placeholder="Search this folder" aria-label="Search this folder"></form>
 		<span id="look"></span>
+		<span id="settings">
+			<button id="settingsBtn" type="button" class="parley-look-button" title="Settings" aria-label="Settings" aria-haspopup="menu" aria-expanded="false">&#9776;</button>
+			<ul id="settingsMenu" role="menu" hidden>
+				<li role="none"><button id="folderMenu" type="button" role="menuitem">Manage folders&hellip;</button></li>
+				<li role="none"><button id="accountMenu" type="button" role="menuitem">Aliases and forwarding&hellip;</button></li>
+				<li role="none"><button id="passwordMenu" type="button" role="menuitem">Change password&hellip;</button></li>
+			</ul>
+		</span>
 		<button id="logout" type="button" class="parley-look-button">Log out</button>
 	</header>
 	<div id="status" role="status"></div>
@@ -31,8 +39,6 @@
 		<nav id="folders" aria-label="Folders">
 			<button id="compose" type="button" class="parley-look-button">New message</button>
 			<ul id="folderList"></ul>
-			<button id="folderMenu" type="button" class="link">Manage folders&hellip;</button>
-			<button id="accountMenu" type="button" class="link">Aliases and forwarding&hellip;</button>
 		</nav>
 		<section id="listPane" aria-label="Messages">
 			<div id="pager"><button id="prev" type="button" class="link">&lsaquo; Newer</button> <span id="range"></span> <button id="next" type="button" class="link">Older &rsaquo;</button></div>
@@ -114,6 +120,17 @@
 		<ul id="forwardList2" class="items"></ul>
 		<label>New address <span class="row"><input id="forwardAddress" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="New forwarding address"><button id="forwardAdd" type="button" class="parley-look-button">Add</button></span></label>
 		<div class="bar"><span id="accountMessage" role="alert"></span><button id="accountClose" type="button" class="parley-look-button">Close</button></div>
+	</form>
+</dialog>
+
+<dialog id="passwordDialog">
+	<form method="dialog" autocomplete="off">
+		<h2>Change password</h2>
+		<label>Current password <input id="pwCurrent" type="password" autocomplete="current-password"></label>
+		<label>New password <input id="pwNew" type="password" autocomplete="new-password"></label>
+		<label>New password again <input id="pwAgain" type="password" autocomplete="new-password"></label>
+		<p class="hint">At least 8 characters. Other places you are logged in to the mail with the old password must log in again.</p>
+		<div class="bar"><span id="pwMessage" role="alert"></span><button id="pwSave" type="button" class="parley-look-button">Change</button><button id="pwClose" type="button" class="parley-look-button">Close</button></div>
 	</form>
 </dialog>
 

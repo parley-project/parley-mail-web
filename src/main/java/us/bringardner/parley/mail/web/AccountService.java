@@ -39,6 +39,8 @@ final class AccountService {
 	static final String PENDING_PREFIX = "forward.pending.";
 	static final int MAX_FORWARDS = 5;
 	static final int MAX_ALIASES = 10;
+	static final int MIN_PASSWORD = 8;
+	static final int MAX_PASSWORD = 256;
 	static final long PENDING_MS = 3L * 24 * 60 * 60 * 1000;
 	/** role names only an administrator gives out */
 	static final Set<String> RESERVED = Collections.unmodifiableSet(new TreeSet<>(Arrays.asList("postmaster", "abuse", "root", "admin",
@@ -223,6 +225,35 @@ final class AccountService {
 	}
 
 	// ------------------------------------------------------------------ forwards
+
+	/**
+	 * A user sets their own password (the registry's own-data rule); the caller has checked the old one.
+	 *
+	 * @throws IllegalArgumentException when the new password is too short, too long, holds a control character or is the old one
+	 */
+	void changePassword(String user, char[] oldPassword, char[] newPassword) throws IOException {
+		if( newPassword == null || newPassword.length < MIN_PASSWORD ) {
+			throw new IllegalArgumentException("the new password needs at least " + MIN_PASSWORD + " characters");
+		}
+		if( newPassword.length > MAX_PASSWORD ) {
+			throw new IllegalArgumentException("the new password has at most " + MAX_PASSWORD + " characters");
+		}
+		for(char c : newPassword) {
+			if( Character.isISOControl(c) ) {
+				throw new IllegalArgumentException("the new password can't hold control characters");
+			}
+		}
+		if( java.util.Arrays.equals(oldPassword, newPassword) ) {
+			throw new IllegalArgumentException("the new password is the old one");
+		}
+		ParleyPrincipal p = user(user);
+		PrincipalChanges changes = new PrincipalChanges().setPassword(p.getName(), newPassword.clone());
+		try {
+			apply(p, changes);
+		} finally {
+			changes.clear();
+		}
+	}
 
 	/** the result of asking to forward: an address in the registry is forwarded at once, another waits for its owner */
 	static final class ForwardResult {

@@ -17,13 +17,16 @@ registry.
 - Reply, reply to all, forward, compose with attachments; Cc and Bcc; save and edit drafts.
 - Flag, mark unread, move, delete (to Trash; deleting in Trash is for good).
 - A copy of every sent message is saved in Sent (with its Bcc line).
-- Aliases and forwarding ("Aliases and forwarding" under the folders): a user manages their own aliases and the
+- Settings (the menu icon at the top right): Manage folders, Aliases and forwarding, and Change password. Aliases and forwarding: a user manages their own aliases and the
   addresses their mail is copied to. They are attributes of the user in the user registry (`alias.<name>@<domain>=true`,
   `forward`), which the registry lets an active user change for their own account (the war's users file must be
   writable by the web container's user). An alias is a name in the user's own domain, not used by a user, a group or another
   alias, and not a role name (postmaster, abuse, root, admin and the like); at most 10. A forward goes to at most 5 addresses,
   never the user's own. An address that is not a user of the registry waits (`forward.pending.<id>`, three days) until its owner
   opens the link in the message mailed to it and presses Confirm.
+  Change password asks for the current password (at most 5 wrong tries per login), takes a new one of 8 to 256 characters
+  and sets it in the registry for the user's own account; the login session carries on with the new one, other logins
+  with the old password must log in again.
 
 ## Finding the mail servers
 

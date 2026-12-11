@@ -163,4 +163,35 @@ public class TestAccountService {
 		assertTrue(text().contains("pat@b.test , pw , READ|WRITE\n"), "no one else's line changed: " + text());
 		assertNull(service.find("sales", "0123456789abcdef0123456789abcdef"));
 	}
+
+	@Test
+	public void aUserChangesTheirOwnPasswordAndOnlyWithAGoodOne() throws Exception {
+		assertThrows(IllegalArgumentException.class, () -> service.changePassword("tony@b.test", "pw".toCharArray(), "short".toCharArray()));
+		assertThrows(IllegalArgumentException.class, () -> service.changePassword("tony@b.test", "pw".toCharArray(), "has\ncontrol1".toCharArray()));
+		assertThrows(IllegalArgumentException.class, () -> service.changePassword("tony@b.test", "longenough".toCharArray(), "longenough".toCharArray()));
+		assertThrows(IllegalArgumentException.class, () -> service.changePassword("nobody@b.test", "pw".toCharArray(), "longenough".toCharArray()));
+		service.changePassword("tony@b.test", "pw".toCharArray(), "a new password".toCharArray());
+		assertNotNull(registry.authenticate(new us.bringardner.parley.iam.credential.PasswordCredential("tony@b.test", "a new password".toCharArray(),
+				us.bringardner.parley.iam.Requester.withoutAddress("test"))));
+		assertEquals(us.bringardner.parley.iam.AuthenticationResult.Status.AUTHENTICATED, registry.authenticate(new us.bringardner.parley.iam.credential.PasswordCredential(
+				"tony@b.test", "a new password".toCharArray(), us.bringardner.parley.iam.Requester.withoutAddress("test"))).getStatus());
+		assertFalse(registry.authenticate(new us.bringardner.parley.iam.credential.PasswordCredential("tony@b.test", "pw".toCharArray(),
+				us.bringardner.parley.iam.Requester.withoutAddress("test"))).getStatus() == us.bringardner.parley.iam.AuthenticationResult.Status.AUTHENTICATED);
+		// nobody else's password changes
+		assertEquals(us.bringardner.parley.iam.AuthenticationResult.Status.AUTHENTICATED, registry.authenticate(new us.bringardner.parley.iam.credential.PasswordCredential(
+				"pat@b.test", "pw".toCharArray(), us.bringardner.parley.iam.Requester.withoutAddress("test"))).getStatus());
+	}
+
+	@Test
+	public void aSessionChecksTheCurrentPasswordAndStopsGuessing() {
+		MailSession ms = new MailSession("tony@b.test", "pw".toCharArray(), null, null);
+		assertFalse(ms.passwordIs("nope".toCharArray()));
+		assertTrue(ms.passwordIs("pw".toCharArray()));
+		ms.password("another one".toCharArray());
+		assertTrue(ms.passwordIs("another one".toCharArray()));
+		for(int i = 0; i < MailSession.MAX_WRONG; i++) {
+			assertFalse(ms.passwordIs("wrong".toCharArray()));
+		}
+		assertFalse(ms.passwordIs("another one".toCharArray()), "after too many wrong tries even the right one is refused");
+	}
 }

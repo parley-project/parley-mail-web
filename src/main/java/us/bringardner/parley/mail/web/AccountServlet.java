@@ -108,6 +108,9 @@ public class AccountServlet extends HttpServlet {
 			case "/forward-remove":
 				s.removeForward(ms.user(), text(body, "address"));
 				break;
+			case "/password":
+				password(ms, s, body);
+				break;
 			case "/pending-cancel":
 				s.cancelPending(ms.user(), text(body, "id"));
 				break;
@@ -121,6 +124,22 @@ public class AccountServlet extends HttpServlet {
 		} catch (IOException e) {
 			MailLog.LOG.log(System.Logger.Level.WARNING, "mail: the account: " + e.getMessage(), e);
 			fail(resp, 502, "that could not be done: " + e.getMessage());
+		}
+	}
+
+	private void password(MailSession ms, AccountService s, JsonValue body) throws IOException {
+		char[] current = text(body, "current") == null ? new char[0] : text(body, "current").toCharArray();
+		char[] next = text(body, "password") == null ? new char[0] : text(body, "password").toCharArray();
+		try {
+			if( !ms.passwordIs(current) ) {
+				throw new IllegalArgumentException("the current password is wrong");
+			}
+			s.changePassword(ms.user(), current, next);
+			ms.password(next);
+			MailLog.LOG.log(System.Logger.Level.INFO, "mail: " + ms.user() + " changed their password");
+		} finally {
+			java.util.Arrays.fill(current, '\0');
+			java.util.Arrays.fill(next, '\0');
 		}
 	}
 
