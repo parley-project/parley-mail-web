@@ -185,6 +185,9 @@ public class AccountServlet extends HttpServlet {
 			page(resp, 404, "This link is not good any more", "<p>It was already used, was cancelled, or has run out. Nothing is forwarded to you.</p>");
 			return;
 		}
+		// the page's own button posts back to this site: with the site's usual no-referrer policy a browser sends
+		// "Origin: null" for that post, which the same-origin check has to refuse
+		resp.setHeader("Referrer-Policy", "same-origin");
 		page(resp, 200, "Confirm forwarding", "<p>" + escape(u) + " asked to have their mail forwarded to <b>" + escape(p.address) + "</b>.</p>"
 				+ "<form method=\"post\" action=\"confirm\"><input type=\"hidden\" name=\"u\" value=\"" + escape(u) + "\">"
 				+ "<input type=\"hidden\" name=\"id\" value=\"" + escape(id) + "\"><button type=\"submit\">Confirm</button></form>"
