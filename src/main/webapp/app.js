@@ -440,6 +440,19 @@
 	});
 	$('composer').addEventListener('cancel', function (ev) { ev.preventDefault(); $('discard').click(); });
 
+	// ---------------------------------------------------------------- the settings menu
+	function settingsClose() { $('settingsMenu').hidden = true; $('settingsBtn').setAttribute('aria-expanded', 'false'); }
+	$('settingsBtn').addEventListener('click', function (ev) {
+		ev.stopPropagation();
+		var open = $('settingsMenu').hidden;
+		$('settingsMenu').hidden = !open;
+		$('settingsBtn').setAttribute('aria-expanded', open ? 'true' : 'false');
+		if (open) { $('folderMenu').focus(); }
+	});
+	document.addEventListener('click', settingsClose);
+	document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') { settingsClose(); } });
+	$('settingsMenu').addEventListener('click', settingsClose);
+
 	// ---------------------------------------------------------------- managing folders
 	function folderMessage(text) { $('folderError').textContent = text || ''; }
 
@@ -533,6 +546,28 @@
 			accountMessage('If that address is outside, a message was sent to it asking for confirmation');
 		});
 	});
+
+	// ---------------------------------------------------------------- change password
+	function pwMessage(text) { $('pwMessage').textContent = text || ''; }
+	$('passwordMenu').addEventListener('click', function () {
+		$('pwCurrent').value = ''; $('pwNew').value = ''; $('pwAgain').value = '';
+		pwMessage('');
+		$('passwordDialog').showModal();
+		$('pwCurrent').focus();
+	});
+	$('pwClose').addEventListener('click', function () { $('pwCurrent').value = ''; $('pwNew').value = ''; $('pwAgain').value = ''; $('passwordDialog').close(); });
+	$('pwSave').addEventListener('click', function () {
+		pwMessage('');
+		if (!$('pwCurrent').value) { pwMessage('Type your current password'); return; }
+		if ($('pwNew').value.length < 8) { pwMessage('The new password needs at least 8 characters'); return; }
+		if ($('pwNew').value !== $('pwAgain').value) { pwMessage('The new passwords are different'); return; }
+		postJson('account/password', { current: $('pwCurrent').value, password: $('pwNew').value }).then(function () {
+			$('pwCurrent').value = ''; $('pwNew').value = ''; $('pwAgain').value = '';
+			$('passwordDialog').close();
+			say('Password changed');
+		}).catch(function (e) { pwMessage(e.message); });
+	});
+	$('passwordDialog').querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
 
 	// (Enter in a field of a dialog must not close it)
 	$('composeForm').addEventListener('submit', function (ev) { ev.preventDefault(); });

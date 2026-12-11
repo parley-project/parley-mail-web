@@ -55,6 +55,38 @@ final class MailSession implements HttpSessionBindingListener {
 		return password == null ? new char[0] : password.clone();
 	}
 
+	/** the user changed the password: the mail servers get the new one from now on */
+	synchronized void password(char[] replacement) {
+		if( password != null ) {
+			Arrays.fill(password, '\0');
+		}
+		password = replacement.clone();
+		wrongPasswords = 0;
+	}
+
+	private int wrongPasswords;
+
+	/**
+	 * @return true when the password is the one this session logged in with; after {@value #MAX_WRONG} wrong tries
+	 *         in one session it is false for every try, so a stolen session cannot guess the password
+	 */
+	synchronized boolean passwordIs(char[] given) {
+		if( password == null || wrongPasswords >= MAX_WRONG ) {
+			return false;
+		}
+		byte[] a = new String(password).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+		byte[] b = new String(given).getBytes(java.nio.charset.StandardCharsets.UTF_8);
+		boolean same = java.security.MessageDigest.isEqual(a, b);
+		Arrays.fill(a, (byte) 0);
+		Arrays.fill(b, (byte) 0);
+		if( !same ) {
+			wrongPasswords++;
+		}
+		return same;
+	}
+
+	static final int MAX_WRONG = 5;
+
 	Endpoint imap() {
 		return imap;
 	}

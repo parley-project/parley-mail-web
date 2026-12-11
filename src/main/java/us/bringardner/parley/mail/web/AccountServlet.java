@@ -26,8 +26,8 @@ import us.bringardner.parley.mail.Rfc2822Date;
  * <ul>
  * <li>GET (nothing more): {"user","aliases":[..],"forwards":[..],"pending":[{"id","address","expires"}],"limits":{..}}</li>
  * <li>POST alias {"name"} and alias-remove {"name"}; forward {"address"} and forward-remove {"address"}; pending-cancel {"id"}
- * (header X-Mail-Csrf). A forward to an address that is not a user of the registry is not used until its owner uses the
- * link in the message this mails to it.</li>
+ * (header X-Mail-Csrf). A forward is not used until the owner of the address uses the link in the message this mails to
+ * it, whether the address is a user of the registry or not.</li>
  * <li>GET confirm?u=&amp;id= and POST confirm (u, id): the page the link opens and its button. No login: the id is the secret.</li>
  * </ul>
  *
@@ -108,6 +108,9 @@ public class AccountServlet extends HttpServlet {
 			case "/forward-remove":
 				s.removeForward(ms.user(), text(body, "address"));
 				break;
+			case "/password":
+				password(ms, s, body);
+				break;
 			case "/pending-cancel":
 				s.cancelPending(ms.user(), text(body, "id"));
 				break;
@@ -121,6 +124,22 @@ public class AccountServlet extends HttpServlet {
 		} catch (IOException e) {
 			MailLog.LOG.log(System.Logger.Level.WARNING, "mail: the account: " + e.getMessage(), e);
 			fail(resp, 502, "that could not be done: " + e.getMessage());
+		}
+	}
+
+	private void password(MailSession ms, AccountService s, JsonValue body) throws IOException {
+		char[] current = text(body, "current") == null ? new char[0] : text(body, "current").toCharArray();
+		char[] next = text(body, "password") == null ? new char[0] : text(body, "password").toCharArray();
+		try {
+			if( !ms.passwordIs(current) ) {
+				throw new IllegalArgumentException("the current password is wrong");
+			}
+			s.changePassword(ms.user(), current, next);
+			ms.password(next);
+			MailLog.LOG.log(System.Logger.Level.INFO, "mail: " + ms.user() + " changed their password");
+		} finally {
+			java.util.Arrays.fill(current, '\0');
+			java.util.Arrays.fill(next, '\0');
 		}
 	}
 
@@ -166,6 +185,9 @@ public class AccountServlet extends HttpServlet {
 			page(resp, 404, "This link is not good any more", "<p>It was already used, was cancelled, or has run out. Nothing is forwarded to you.</p>");
 			return;
 		}
+		// the page's own button posts back to this site: with the site's usual no-referrer policy a browser sends
+		// "Origin: null" for that post, which the same-origin check has to refuse
+		resp.setHeader("Referrer-Policy", "same-origin");
 		page(resp, 200, "Confirm forwarding", "<p>" + escape(u) + " asked to have their mail forwarded to <b>" + escape(p.address) + "</b>.</p>"
 				+ "<form method=\"post\" action=\"confirm\"><input type=\"hidden\" name=\"u\" value=\"" + escape(u) + "\">"
 				+ "<input type=\"hidden\" name=\"id\" value=\"" + escape(id) + "\"><button type=\"submit\">Confirm</button></form>"

@@ -74,3 +74,10 @@ dialog textarea { width: 100%; resize: vertical; }
 	#panes.show-list #listPane, #panes.show-reader #reader { display: block; }
 	header #search { width: 8em; }
 }
+
+/* the settings menu in the header */
+#settings { position: relative; }
+#settingsMenu { position: absolute; right: 0; top: 100%; z-index: 20; margin: .2em 0 0; padding: .2em 0; list-style: none; min-width: 14em; background: var(--header, Canvas); color: var(--header-text, CanvasText); border: 1px solid currentColor; border-radius: .3em; box-shadow: 0 .3em .8em rgba(0,0,0,.3); }
+#settingsMenu[hidden] { display: none; }
+#settingsMenu button { display: block; width: 100%; text-align: left; background: none; border: 0; color: inherit; font: inherit; padding: .5em .9em; cursor: pointer; }
+#settingsMenu button:hover, #settingsMenu button:focus { background: rgba(127,127,127,.25); outline: none; }

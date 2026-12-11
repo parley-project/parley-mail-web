@@ -26,8 +26,8 @@ import us.bringardner.parley.iam.UserRegistry;
  * never catches the same name in another domain); a name already used by a user, a group or another account's alias is
  * refused, and so are the role names in {@link #RESERVED}; at most {@link #MAX_ALIASES} per user</li>
  * <li>a forward is the user's attribute {@code forward}, addresses separated by {@code ;}: at most {@link #MAX_FORWARDS}
- * (confirmed and waiting together), never the user's own address; an address that is not a user of the registry waits
- * as {@code forward.pending.<id>=<expires>;<address>} until its owner uses the link in the message mailed to it</li>
+ * (confirmed and waiting together), never the user's own address; every new address, a user of the registry or not,
+ * waits as {@code forward.pending.<id>=<expires>;<address>} until its owner uses the link in the message mailed to it</li>
  * </ul>
  *
  * @author Tony Bringardner
@@ -39,6 +39,8 @@ final class AccountService {
 	static final String PENDING_PREFIX = "forward.pending.";
 	static final int MAX_FORWARDS = 5;
 	static final int MAX_ALIASES = 10;
+	static final int MIN_PASSWORD = 8;
+	static final int MAX_PASSWORD = 256;
 	static final long PENDING_MS = 3L * 24 * 60 * 60 * 1000;
 	/** role names only an administrator gives out */
 	static final Set<String> RESERVED = Collections.unmodifiableSet(new TreeSet<>(Arrays.asList("postmaster", "abuse", "root", "admin",
@@ -224,7 +226,36 @@ final class AccountService {
 
 	// ------------------------------------------------------------------ forwards
 
-	/** the result of asking to forward: an address in the registry is forwarded at once, another waits for its owner */
+	/**
+	 * A user sets their own password (the registry's own-data rule); the caller has checked the old one.
+	 *
+	 * @throws IllegalArgumentException when the new password is too short, too long, holds a control character or is the old one
+	 */
+	void changePassword(String user, char[] oldPassword, char[] newPassword) throws IOException {
+		if( newPassword == null || newPassword.length < MIN_PASSWORD ) {
+			throw new IllegalArgumentException("the new password needs at least " + MIN_PASSWORD + " characters");
+		}
+		if( newPassword.length > MAX_PASSWORD ) {
+			throw new IllegalArgumentException("the new password has at most " + MAX_PASSWORD + " characters");
+		}
+		for(char c : newPassword) {
+			if( Character.isISOControl(c) ) {
+				throw new IllegalArgumentException("the new password can't hold control characters");
+			}
+		}
+		if( java.util.Arrays.equals(oldPassword, newPassword) ) {
+			throw new IllegalArgumentException("the new password is the old one");
+		}
+		ParleyPrincipal p = user(user);
+		PrincipalChanges changes = new PrincipalChanges().setPassword(p.getName(), newPassword.clone());
+		try {
+			apply(p, changes);
+		} finally {
+			changes.clear();
+		}
+	}
+
+	/** the result of asking to forward: the address waits for its owner to confirm it, unless it is already forwarded to */
 	static final class ForwardResult {
 		final boolean active;
 		/** for an address that waits: the id for the link, else null */
@@ -270,13 +301,6 @@ final class AccountService {
 		}
 		if( now.size() + waiting >= MAX_FORWARDS ) {
 			throw new IllegalArgumentException("at most " + MAX_FORWARDS + " forwarding addresses (waiting ones count)");
-		}
-		ParleyPrincipal inside = registry.findPrincipal(a);
-		if( inside != null && inside.getKind() == UserRegistry.Kind.USER ) {
-			List<String> next = new ArrayList<>(now);
-			next.add(a);
-			apply(p, new PrincipalChanges().setAttribute(p.getName(), FORWARD, String.join(";", next)));
-			return new ForwardResult(true, null, 0, a);
 		}
 		String id = newId();
 		long expires = time + PENDING_MS;

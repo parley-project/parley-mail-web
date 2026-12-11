@@ -92,13 +92,19 @@ public class TestAccountService {
 	}
 
 	@Test
-	public void aForwardToAUserOfTheRegistryIsUsedAtOnce() throws Exception {
+	public void aForwardToAUserOfTheRegistryAlsoWaitsForItsOwnerToConfirm() throws Exception {
 		AccountService.ForwardResult r = service.addForward("tony@b.test", "pat@b.test");
-		assertTrue(r.active);
-		assertNull(r.pendingId);
+		assertFalse(r.active);
+		assertTrue(r.pendingId.matches("[0-9a-f]{32}"), r.pendingId);
+		assertTrue(service.account("tony@b.test").forwards.isEmpty(), "not used yet");
+		assertFalse(text().contains("forward=pat@b.test"), text());
+		assertThrows(IllegalArgumentException.class, () -> service.addForward("tony@b.test", "pat@b.test"), "already waiting");
+		assertTrue(service.confirm("tony@b.test", r.pendingId));
 		assertEquals(List.of("pat@b.test"), service.account("tony@b.test").forwards);
 		assertTrue(text().contains("forward=pat@b.test"), text());
-		service.addForward("tony@b.test", "pat@b.test"); // the same again changes nothing
+		AccountService.ForwardResult again = service.addForward("tony@b.test", "pat@b.test"); // already used: nothing to confirm
+		assertTrue(again.active);
+		assertNull(again.pendingId);
 		assertEquals(1, service.account("tony@b.test").forwards.size());
 		service.removeForward("tony@b.test", "PAT@b.test");
 		assertTrue(service.account("tony@b.test").forwards.isEmpty());
@@ -150,7 +156,7 @@ public class TestAccountService {
 		for(int i = 1; i < AccountService.MAX_FORWARDS; i++) {
 			service.addForward("tony@b.test", "a" + i + "@home.example");
 		}
-		service.addForward("tony@b.test", "pat@b.test"); // the fifth, confirmed and waiting together
+		service.addForward("tony@b.test", "pat@b.test"); // the fifth, waiting with the others
 		assertThrows(IllegalArgumentException.class, () -> service.addForward("tony@b.test", "six@home.example"));
 	}
 
@@ -162,5 +168,36 @@ public class TestAccountService {
 		service.addAlias("tony@b.test", "info");
 		assertTrue(text().contains("pat@b.test , pw , READ|WRITE\n"), "no one else's line changed: " + text());
 		assertNull(service.find("sales", "0123456789abcdef0123456789abcdef"));
+	}
+
+	@Test
+	public void aUserChangesTheirOwnPasswordAndOnlyWithAGoodOne() throws Exception {
+		assertThrows(IllegalArgumentException.class, () -> service.changePassword("tony@b.test", "pw".toCharArray(), "short".toCharArray()));
+		assertThrows(IllegalArgumentException.class, () -> service.changePassword("tony@b.test", "pw".toCharArray(), "has\ncontrol1".toCharArray()));
+		assertThrows(IllegalArgumentException.class, () -> service.changePassword("tony@b.test", "longenough".toCharArray(), "longenough".toCharArray()));
+		assertThrows(IllegalArgumentException.class, () -> service.changePassword("nobody@b.test", "pw".toCharArray(), "longenough".toCharArray()));
+		service.changePassword("tony@b.test", "pw".toCharArray(), "a new password".toCharArray());
+		assertNotNull(registry.authenticate(new us.bringardner.parley.iam.credential.PasswordCredential("tony@b.test", "a new password".toCharArray(),
+				us.bringardner.parley.iam.Requester.withoutAddress("test"))));
+		assertEquals(us.bringardner.parley.iam.AuthenticationResult.Status.AUTHENTICATED, registry.authenticate(new us.bringardner.parley.iam.credential.PasswordCredential(
+				"tony@b.test", "a new password".toCharArray(), us.bringardner.parley.iam.Requester.withoutAddress("test"))).getStatus());
+		assertFalse(registry.authenticate(new us.bringardner.parley.iam.credential.PasswordCredential("tony@b.test", "pw".toCharArray(),
+				us.bringardner.parley.iam.Requester.withoutAddress("test"))).getStatus() == us.bringardner.parley.iam.AuthenticationResult.Status.AUTHENTICATED);
+		// nobody else's password changes
+		assertEquals(us.bringardner.parley.iam.AuthenticationResult.Status.AUTHENTICATED, registry.authenticate(new us.bringardner.parley.iam.credential.PasswordCredential(
+				"pat@b.test", "pw".toCharArray(), us.bringardner.parley.iam.Requester.withoutAddress("test"))).getStatus());
+	}
+
+	@Test
+	public void aSessionChecksTheCurrentPasswordAndStopsGuessing() {
+		MailSession ms = new MailSession("tony@b.test", "pw".toCharArray(), null, null);
+		assertFalse(ms.passwordIs("nope".toCharArray()));
+		assertTrue(ms.passwordIs("pw".toCharArray()));
+		ms.password("another one".toCharArray());
+		assertTrue(ms.passwordIs("another one".toCharArray()));
+		for(int i = 0; i < MailSession.MAX_WRONG; i++) {
+			assertFalse(ms.passwordIs("wrong".toCharArray()));
+		}
+		assertFalse(ms.passwordIs("another one".toCharArray()), "after too many wrong tries even the right one is refused");
 	}
 }
