@@ -55,6 +55,15 @@ dialog label { display: grid; gap: .2em; }
 dialog textarea { width: 100%; resize: vertical; }
 #files li { display: flex; gap: .6em; align-items: center; margin-top: .3em; }
 .attach { display: inline-block; }
+#accountDialog h3 { margin: .6em 0 0; }
+#accountDialog .hint { margin: 0; opacity: .8; }
+#accountDialog .row { display: flex; gap: .4em; align-items: center; }
+#accountDialog .row input { flex: 1; min-width: 0; }
+.items { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; }
+.items li { display: flex; gap: .6em; align-items: center; border: 1px solid var(--accent); border-radius: 4px; padding: .2em .6em; overflow-wrap: anywhere; }
+.items li .grow { flex: 1; }
+.items li.waiting { opacity: .75; }
+#accountMessage { margin-right: auto; font-weight: 600; }
 #composeStatus { margin-right: auto; font-weight: 600; }
 
 @media (max-width: 800px) {

@@ -470,9 +470,74 @@
 		folderAction({ action: 'delete', name: old }, function () { if (folder === old) { openFolder('INBOX'); } });
 	});
 
+	// ---------------------------------------------------------------- aliases and forwarding
+	function accountMessage(text) { $('accountMessage').textContent = text || ''; }
+
+	function listItem(list, text, note, waiting, onRemove, label) {
+		var li = document.createElement('li');
+		if (waiting) { li.className = 'waiting'; }
+		var span = document.createElement('span');
+		span.className = 'grow';
+		span.textContent = text + (note ? ' (' + note + ')' : '');
+		li.appendChild(span);
+		var b = document.createElement('button');
+		b.type = 'button';
+		b.className = 'link';
+		b.textContent = label || 'Remove';
+		b.addEventListener('click', onRemove);
+		li.appendChild(b);
+		list.appendChild(li);
+	}
+
+	function renderAccount(a) {
+		var domain = a.user.indexOf('@') >= 0 ? a.user.substring(a.user.lastIndexOf('@')) : '';
+		$('aliasDomain').textContent = domain;
+		var aliases = $('aliasList'), forwards = $('forwardList2');
+		aliases.textContent = '';
+		forwards.textContent = '';
+		if (!a.aliases.length) { listItem(aliases, 'none', '', true, function () {}, ''); aliases.lastChild.lastChild.hidden = true; }
+		a.aliases.forEach(function (x) {
+			listItem(aliases, x, '', false, function () { accountAction('alias-remove', { name: x }); });
+		});
+		a.forwards.forEach(function (x) {
+			listItem(forwards, x, '', false, function () { accountAction('forward-remove', { address: x }); });
+		});
+		a.pending.forEach(function (p) {
+			listItem(forwards, p.address, 'waiting for its owner to confirm', true, function () { accountAction('pending-cancel', { id: p.id }); }, 'Cancel');
+		});
+		if (!a.forwards.length && !a.pending.length) { listItem(forwards, 'none', '', true, function () {}, ''); forwards.lastChild.lastChild.hidden = true; }
+	}
+
+	function accountAction(path, body, then) {
+		accountMessage('');
+		return postJson('account/' + path, body).then(function (a) { renderAccount(a); if (then) { then(); } }).catch(function (e) { accountMessage(e.message); });
+	}
+
+	$('accountMenu').addEventListener('click', function () {
+		accountMessage('');
+		$('aliasName').value = '';
+		$('forwardAddress').value = '';
+		getJson('account').then(function (a) { renderAccount(a); $('accountDialog').showModal(); }).catch(failed);
+	});
+	$('accountClose').addEventListener('click', function () { $('accountDialog').close(); });
+	$('aliasAdd').addEventListener('click', function () {
+		var name = $('aliasName').value.trim();
+		if (!name) { accountMessage('Type the name'); return; }
+		accountAction('alias', { name: name }, function () { $('aliasName').value = ''; });
+	});
+	$('forwardAdd').addEventListener('click', function () {
+		var address = $('forwardAddress').value.trim();
+		if (!address) { accountMessage('Type the address'); return; }
+		accountAction('forward', { address: address }, function () {
+			$('forwardAddress').value = '';
+			accountMessage('If that address is outside, a message was sent to it asking for confirmation');
+		});
+	});
+
 	// (Enter in a field of a dialog must not close it)
 	$('composeForm').addEventListener('submit', function (ev) { ev.preventDefault(); });
 	$('folderDialog').querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
+	$('accountDialog').querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
 
 	// ---------------------------------------------------------------- start
 	api('session').then(function (r) { return r.json(); }).then(show).catch(function () { show({ loggedIn: false }); });

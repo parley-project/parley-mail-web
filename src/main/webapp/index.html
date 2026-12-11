@@ -32,6 +32,7 @@
 			<button id="compose" type="button" class="parley-look-button">New message</button>
 			<ul id="folderList"></ul>
 			<button id="folderMenu" type="button" class="link">Manage folders&hellip;</button>
+			<button id="accountMenu" type="button" class="link">Aliases and forwarding&hellip;</button>
 		</nav>
 		<section id="listPane" aria-label="Messages">
 			<div id="pager"><button id="prev" type="button" class="link">&lsaquo; Newer</button> <span id="range"></span> <button id="next" type="button" class="link">Older &rsaquo;</button></div>
@@ -98,6 +99,21 @@
 			<button id="folderClose" type="button" class="parley-look-button">Close</button>
 		</div>
 		<p id="folderError" role="alert"></p>
+	</form>
+</dialog>
+
+<dialog id="accountDialog">
+	<form method="dialog">
+		<h2>Aliases and forwarding</h2>
+		<h3>Aliases</h3>
+		<p class="hint">Other names in your domain that deliver to you.</p>
+		<ul id="aliasList" class="items"></ul>
+		<label>New alias <span class="row"><input id="aliasName" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="New alias"><span id="aliasDomain"></span><button id="aliasAdd" type="button" class="parley-look-button">Add</button></span></label>
+		<h3>Forward a copy to</h3>
+		<p class="hint">You keep your own copy. An address outside gets a message asking its owner to confirm first.</p>
+		<ul id="forwardList2" class="items"></ul>
+		<label>New address <span class="row"><input id="forwardAddress" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="New forwarding address"><button id="forwardAdd" type="button" class="parley-look-button">Add</button></span></label>
+		<div class="bar"><span id="accountMessage" role="alert"></span><button id="accountClose" type="button" class="parley-look-button">Close</button></div>
 	</form>
 </dialog>
 
