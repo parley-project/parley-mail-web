@@ -47,6 +47,15 @@
 		<url-pattern>/api/mail/*</url-pattern>
 	</servlet-mapping>
 
+	<servlet>
+		<servlet-name>account</servlet-name>
+		<servlet-class>us.bringardner.parley.mail.web.AccountServlet</servlet-class>
+	</servlet>
+	<servlet-mapping>
+		<servlet-name>account</servlet-name>
+		<url-pattern>/api/account/*</url-pattern>
+	</servlet-mapping>
+
 	<session-config>
 		<session-timeout>30</session-timeout>
 		<cookie-config>
