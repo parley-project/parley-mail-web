@@ -359,6 +359,10 @@
 	}
 
 	$('compose').addEventListener('click', function () { openComposer({}, 'New message'); });
+	$('source').addEventListener('click', function () {
+		if (!current) { return; }
+		window.open(base + 'api/mail/source?folder=' + encodeURIComponent(folder) + '&uid=' + current.uid, '_blank', 'noopener');
+	});
 	$('reply').addEventListener('click', function () {
 		if (!current) { return; }
 		var to = (current.replyTo && current.replyTo.length ? current.replyTo : current.from);

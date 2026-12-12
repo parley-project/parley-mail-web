@@ -179,6 +179,17 @@ public class TestMailWeb {
 		assertTrue(Arrays.equals(data, file.body()), "the bytes arrive as they were sent");
 		assertTrue(file.headers().firstValue("Content-Disposition").get().startsWith("attachment"));
 		assertTrue(bob.json(bob.get("/api/mail/messages?folder=INBOX")).get("messages").element(0).get("seen").bool(), "reading marks it seen");
+		HttpResponse<byte[]> source = bob.getBytes("/api/mail/source?folder=INBOX&uid=" + uid);
+		assertEquals(200, source.statusCode());
+		assertTrue(source.headers().firstValue("Content-Type").get().startsWith("text/plain"), "shown as text, never as a page");
+		assertTrue(source.headers().firstValue("Content-Disposition").get().startsWith("inline"));
+		String raw = new String(source.body(), java.nio.charset.StandardCharsets.UTF_8);
+		assertTrue(raw.startsWith("Received:") || raw.contains("\nSubject: Lunch") || raw.startsWith("From:"), raw);
+		assertTrue(raw.contains("Noon at the usual place."), "the whole message, parts included");
+		HttpResponse<byte[]> eml = bob.getBytes("/api/mail/source?folder=INBOX&uid=" + uid + "&download=1");
+		assertTrue(eml.headers().firstValue("Content-Disposition").get().startsWith("attachment"));
+		assertTrue(Arrays.equals(source.body(), eml.body()));
+		assertEquals(400, bob.getBytes("/api/mail/source?folder=INBOX&uid=999999").statusCode(), "no such message");
 
 		JsonValue sentFolder = waitForMessages(ann, "Sent", 1);
 		assertNotNull(sentFolder);

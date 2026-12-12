@@ -37,7 +37,8 @@ import us.bringardner.parley.mail.Rfc2822Date;
  * The mail of the logged-in user, as JSON (everything below /api/mail/):
  * <ul>
  * <li>GET folders; GET messages?folder&amp;page&amp;q; GET message?folder&amp;uid</li>
- * <li>GET html?folder&amp;uid[&amp;images=1]: the message's HTML, made safe, for a sandboxed frame; GET part?folder&amp;uid&amp;part: an attachment</li>
+ * <li>GET source?folder&amp;uid[&amp;download=1]: the whole message as stored, as text to read or an .eml to save;
+ * GET html?folder&amp;uid[&amp;images=1]: the message's HTML, made safe, for a sandboxed frame; GET part?folder&amp;uid&amp;part: an attachment</li>
  * <li>POST folder, flags, move, delete, upload, upload-remove, send, draft (header X-Mail-Csrf)</li>
  * </ul>
  *
@@ -76,6 +77,9 @@ public class MailServlet extends HttpServlet {
 				break;
 			case "/part":
 				part(ms, req, resp);
+				break;
+			case "/source":
+				source(ms, req, resp);
 				break;
 			default:
 				resp.sendError(404);
@@ -680,6 +684,29 @@ public class MailServlet extends HttpServlet {
 			resp.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
 			resp.setHeader("Cache-Control", "no-store");
 			c.fetchPart(uid, p, resp.getOutputStream(), null);
+			return null;
+		});
+	}
+
+	/**
+	 * The message as it is stored, headers and all parts, as plain text to read in the browser, or with
+	 * {@code download=1} as an .eml file to save. Reading it does not mark the message seen.
+	 */
+	private void source(MailSession ms, HttpServletRequest req, HttpServletResponse resp) throws IOException {
+		String folder = folderName(param(req, "folder"));
+		long uid = uidParam(req);
+		boolean download = "1".equals(req.getParameter("download"));
+		MailClients.imap(ms, settings(), c -> {
+			c.examine(folder);
+			summary(c, uid);
+			resp.setStatus(200);
+			// always text (never HTML), so whatever the mail holds is shown and never run
+			resp.setContentType(download ? "message/rfc822" : "text/plain; charset=UTF-8");
+			resp.setHeader("Content-Disposition", (download ? "attachment" : "inline") + "; filename=\"message-" + uid + ".eml\"");
+			resp.setHeader("X-Content-Type-Options", "nosniff");
+			resp.setHeader("Content-Security-Policy", "sandbox; default-src 'none'");
+			resp.setHeader("Cache-Control", "no-store");
+			c.fetchMessage(uid, resp.getOutputStream(), false, null);
 			return null;
 		});
 	}
