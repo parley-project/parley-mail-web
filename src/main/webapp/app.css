@@ -41,6 +41,8 @@ body.compact #messageList li { padding: .2em .5em; }
 #attachments { display: flex; flex-wrap: wrap; gap: .4em; margin-bottom: .6em; }
 #attachments a, #files li { border: 1px solid var(--accent); border-radius: 4px; padding: .2em .6em; color: inherit; }
 #text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; margin: 0; }
+#text .quote { color: var(--look-muted, #666); border-left: 3px solid #ccc; padding-left: 6px; }
+#text a { word-break: break-all; }
 /* the Message text setting: the text of a message and the composer in the look's fixed-width font */
 body.fixed-text #text, body.fixed-text #body { font-family: var(--look-mono, ui-monospace, monospace); }
 #html { width: 100%; height: 60vh; border: 1px solid var(--accent); background: #fff; }

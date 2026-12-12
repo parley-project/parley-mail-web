@@ -260,6 +260,36 @@
 		return f ? f.use : null;
 	}
 
+	// Plain text is shown as text (never as markup); web addresses and e-mail addresses become links, and
+	// quoted lines (starting with >) are marked so a long thread is easier to follow.
+	var LINK = /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
+	function renderText(el, text) {
+		el.textContent = '';
+		String(text).split('\n').forEach(function (line, i, lines) {
+			var row = document.createElement('span');
+			if (/^\s*>/.test(line)) { row.className = 'quote'; }
+			var last = 0, mt;
+			LINK.lastIndex = 0;
+			while ((mt = LINK.exec(line)) !== null) {
+				var url = mt[0], trail = '';
+				var cut = /[.,;:!?)\]'"]+$/.exec(url);       // punctuation that ends the sentence, not the address
+				if (cut) { trail = cut[0]; url = url.slice(0, url.length - trail.length); }
+				if (!url) { continue; }
+				row.appendChild(document.createTextNode(line.slice(last, mt.index)));
+				var a = document.createElement('a');
+				a.textContent = url;
+				a.href = url.indexOf('@') > 0 && !/^(https?:|www\.)/i.test(url) ? 'mailto:' + url : (/^www\./i.test(url) ? 'https://' + url : url);
+				a.target = '_blank';
+				a.rel = 'noopener noreferrer';
+				row.appendChild(a);
+				last = mt.index + url.length;
+				LINK.lastIndex = last;
+			}
+			row.appendChild(document.createTextNode(line.slice(last) + (i < lines.length - 1 ? '\n' : '')));
+			el.appendChild(row);
+		});
+	}
+
 	function renderBody(images) {
 		var m = current;
 		var both = m.hasHtml && m.text;
@@ -270,7 +300,7 @@
 		var htmlOn = m.hasHtml && showing === 'html';
 		$('html').hidden = !htmlOn;
 		$('text').hidden = htmlOn;
-		$('text').textContent = m.text || (m.hasHtml ? '' : '(no text)');
+		renderText($('text'), m.text || (m.hasHtml ? '' : '(no text)'));
 		if (htmlOn) {
 			$('html').src = base + 'api/mail/html?folder=' + encodeURIComponent(folder) + '&uid=' + m.uid + (images ? '&images=1' : '');
 		} else {
