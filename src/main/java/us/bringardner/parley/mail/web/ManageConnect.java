@@ -4,6 +4,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
+import java.nio.charset.StandardCharsets;
 import java.security.PublicKey;
 import java.util.List;
 import java.util.Locale;
@@ -11,6 +12,7 @@ import java.util.Properties;
 
 import us.bringardner.parley.files.FileSource;
 import us.bringardner.parley.files.FileSourceFactory;
+import us.bringardner.parley.files.credentials.CredentialRef;
 import us.bringardner.parley.files.viewer.web.ConnectPolicy;
 import us.bringardner.parley.files.viewer.web.FileConnection;
 import us.bringardner.parley.files.viewer.web.HostKeyOffer;
@@ -19,6 +21,7 @@ import us.bringardner.parley.ssh.algorithms.SshPublicKeys;
 import us.bringardner.parley.ssh.client.IHostKeyVerifier;
 import us.bringardner.parley.ssh.client.KnownHosts;
 import us.bringardner.parley.ssh.client.SshClient;
+import us.bringardner.parley.ssh.keys.SshKeyLoader;
 
 /**
  * Connect in Manage files: the administrator of the primary domain may open an ftp or sftp server from the web
@@ -29,7 +32,9 @@ import us.bringardner.parley.ssh.client.SshClient;
  * link-local address such as the cloud's metadata address 169.254.169.254, a multicast address);</li>
  * <li>an sftp server's key must be in the suite's known_hosts file ({@value #KNOWN_HOSTS}, default
  * {@value #DEFAULT_KNOWN_HOSTS}); an unknown server shows its fingerprint and the user may trust it, as fsh's
- * {@code trust-host} does; a key that differs from the trusted one is never replaced.</li>
+ * {@code trust-host} does; a key that differs from the trusted one is never replaced;</li>
+ * <li>an sftp login is a password, or a private key the user gives (the text of a key file, kept in memory for the
+ * connection only): a key without a passphrase, and never a key file of this server.</li>
  * </ul>
  *
  * @author Tony Bringardner
@@ -58,8 +63,21 @@ class ManageConnect implements ConnectPolicy {
 	}
 
 	@Override
+	public boolean offersKeys(String scheme) {
+		return scheme.equals("sftp");
+	}
+
+	@Override
 	public FileConnection connect(String scheme, String host, int port, String user, char[] password, String path) throws IOException {
+		return connect(scheme, host, port, user, password, null, path);
+	}
+
+	@Override
+	public FileConnection connect(String scheme, String host, int port, String user, char[] password, byte[] privateKey, String path) throws IOException {
 		checkHost(host);
+		if( privateKey != null ) {
+			checkKey(scheme, privateKey);
+		}
 		FileSourceFactory factory = FileSourceFactory.getFileSourceFactory(scheme);
 		if( factory == null ) {
 			throw new IOException("There is no " + scheme + " support in this server");
@@ -72,14 +90,19 @@ class ManageConnect implements ConnectPolicy {
 		if( user != null && !user.isEmpty() ) {
 			props.setProperty("user", user);
 		}
-		if( password != null ) {
-			props.setProperty("password", new String(password));
-		}
 		boolean ssh = scheme.equals("sftp");
+		if( password != null ) {
+			// (an sftp password that starts with @ would be read as a reference to a secret of this server, and
+			// the server read for it would be sent the secret: it is a password, as typed)
+			props.setProperty("password", ssh ? CredentialRef.escape(new String(password)) : new String(password));
+		}
 		if( ssh ) {
 			props.setProperty("implementation", "parley");
 			props.setProperty("strictHostKeyChecking", "yes");
-			if( password != null ) {
+			if( privateKey != null ) {
+				props.setProperty("auth", "Private Key");
+				props.setProperty("privateKey", new String(privateKey, StandardCharsets.UTF_8));
+			} else if( password != null ) {
 				props.setProperty("auth", "Password");
 			}
 			// (the setting is the file itself: it can be in any file system)
@@ -127,6 +150,30 @@ class ManageConnect implements ConnectPolicy {
 				// (what failed first is what matters)
 			}
 			throw e;
+		}
+	}
+
+	/**
+	 * A private key is the text of a key file, as the user chose it. The sftp engine would read a text that starts
+	 * with @ as a reference to a secret of this server, so only a text that starts as a key file does is taken;
+	 * and a key with a passphrase can't be used (there is no passphrase to give).
+	 */
+	private static void checkKey(String scheme, byte[] privateKey) throws IOException {
+		if( !scheme.equals("sftp") ) {
+			throw new IOException("A " + scheme + " server has no keys to log in with");
+		}
+		String text = new String(privateKey, StandardCharsets.UTF_8);
+		if( !text.trim().startsWith("-----BEGIN ") ) {
+			throw new IOException("That is not a private key (a text file that starts with -----BEGIN ... PRIVATE KEY-----)");
+		}
+		boolean encrypted;
+		try {
+			encrypted = SshKeyLoader.isEncrypted(text);
+		} catch (IOException | RuntimeException e) {
+			throw new IOException("That is not a private key this server can read");
+		}
+		if( encrypted ) {
+			throw new IOException("That key has a passphrase: a key without one is needed here");
 		}
 	}
 

@@ -82,6 +82,10 @@ does. Administrators of other domains have none. The rules (`ManageConnect`):
   A server not in it shows its fingerprint and the user may **Trust** it, as fsh's `trust-host` does: the key is fetched
   again when the user clicks, and added only if its fingerprint is the one shown. A key that differs from the trusted
   one is never replaced here (edit the file after asking the server's owner);
+- an sftp login is a password or a **private key**: the text of a key file the user picks on their own computer (or
+  pastes), or a key file in their own files (read through their own files, never a file of the server). The key is held
+  in memory for the connection only, never written or logged. A key with a passphrase is refused (the engine passes
+  none). A password or key that starts with `@` is never read as a reference to a secret of the server;
 - the password is not kept, and a connection closes when the login session ends.
 
 ## Safety

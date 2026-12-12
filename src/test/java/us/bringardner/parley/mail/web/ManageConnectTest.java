@@ -13,13 +13,22 @@ import java.nio.file.Files;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
 import java.security.PublicKey;
+import java.security.spec.ECGenParameterSpec;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 import us.bringardner.parley.files.viewer.web.HostKeyOffer;
 import us.bringardner.parley.files.viewer.web.UntrustedHostKeyException;
+import us.bringardner.parley.files.FileSource;
+import us.bringardner.parley.files.fileproxy.FileProxyFactory;
+import us.bringardner.parley.files.viewer.web.FileConnection;
+import us.bringardner.parley.ssh.SshFiles;
+import us.bringardner.parley.ssh.keys.SshKeyWriter;
+import us.bringardner.parley.ssh.algorithms.SshPublicKeys;
+import us.bringardner.parley.ssh.server.AuthorizedKeysAuthenticator;
 import us.bringardner.parley.ssh.server.HostKeyProviders;
+import us.bringardner.parley.ssh.sftp.server.SftpSubsystemFactory;
 import us.bringardner.parley.ssh.server.SshServer;
 
 /** The rules of Connect in Manage files: which servers, and how an ssh server's key becomes trusted. */
@@ -142,5 +151,110 @@ class ManageConnectTest {
 		} finally {
 			server.stop();
 		}
+	}
+
+	/** an ssh server on this machine with sftp: user "u" logs in with a password or with the key in authorized_keys */
+	private SshServer sftpServer(String password, KeyPair authorized, File folder) throws Exception {
+		File keys = new File(temp, "authorized_keys");
+		Files.write(keys.toPath(), (SshPublicKeys.toOpenSsh(authorized.getPublic()) + "\n").getBytes(StandardCharsets.UTF_8));
+		SshServer server = new SshServer(0);
+		server.setHostKeyProvider(HostKeyProviders.ephemeral());
+		server.setUserRegistry(new ConnectTestUsers(password, "u"));
+		server.setPublicKeyAuthenticator(AuthorizedKeysAuthenticator.forFile(SshFiles.local(keys.getPath())));
+		server.addSubsystem(new SftpSubsystemFactory(env -> new FileProxyFactory().createFileSource(folder.getCanonicalPath())));
+		server.setLoginFailureDelay(0);
+		server.startAndWait(5000);
+		return server;
+	}
+
+	private static KeyPair newEcKey() throws Exception {
+		KeyPairGenerator g = KeyPairGenerator.getInstance("EC");
+		g.initialize(new ECGenParameterSpec("secp256r1"));
+		return g.generateKeyPair();
+	}
+
+	private String keyFileText(KeyPair pair) throws Exception {
+		File f = new File(temp, "key" + System.nanoTime());
+		SshKeyWriter.write(pair, SshFiles.local(f.getPath()), "u", true);
+		return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
+	}
+
+	/** the names in the top folder of a connection, which is closed */
+	private static String namesIn(FileConnection c) throws IOException {
+		try {
+			StringBuilder b = new StringBuilder();
+			for(FileSource f : c.getRoot().listFiles()) {
+				b.append(f.getName()).append(' ');
+			}
+			return b.toString();
+		} finally {
+			c.close();
+		}
+	}
+
+	@Test
+	void aPrivateKeyLogsIn() throws Exception {
+		File folder = new File(temp, "served");
+		assertTrue(folder.mkdirs());
+		Files.write(new File(folder, "hello.txt").toPath(), "hi".getBytes(StandardCharsets.UTF_8));
+		KeyPair mine = newEcKey();
+		SshServer server = sftpServer("pw", mine, folder);
+		try {
+			ManageConnect c = new ManageConnect(new File(temp, "known_hosts"), true);
+			int port = server.getLocalPort();
+			c.trustHostKey("sftp", "127.0.0.1", port, c.fetchHostKey("sftp", "127.0.0.1", port).getFingerprint());
+			assertTrue(c.offersKeys("sftp"));
+			assertFalse(c.offersKeys("ftp"));
+
+			byte[] key = keyFileText(mine).getBytes(StandardCharsets.UTF_8);
+			assertTrue(namesIn(c.connect("sftp", "127.0.0.1", port, "u", null, key, null)).contains("hello.txt"));
+
+			// somebody else's key is refused, and the reason does not carry the key
+			String other = keyFileText(newEcKey());
+			IOException e = assertThrows(IOException.class, () -> c.connect("sftp", "127.0.0.1", port, "u", null, other.getBytes(StandardCharsets.UTF_8), null));
+			assertFalse(e instanceof UntrustedHostKeyException, String.valueOf(e));
+			String body = other.split("\n")[1];
+			assertFalse(String.valueOf(e).contains(body), "the key is not in the message");
+			for(Throwable t : e.getSuppressed()) {
+				assertFalse(String.valueOf(t).contains(body), "nor in what was suppressed");
+			}
+		} finally {
+			server.stop();
+		}
+	}
+
+	@Test
+	void aPasswordThatStartsWithAtIsAPasswordNotAReferenceToASecretOfThisServer() throws Exception {
+		File folder = new File(temp, "served");
+		assertTrue(folder.mkdirs());
+		Files.write(new File(folder, "hello.txt").toPath(), "hi".getBytes(StandardCharsets.UTF_8));
+		String password = "@file:" + new File(temp, "secret.txt").getPath();
+		Files.write(new File(temp, "secret.txt").toPath(), "not-the-password".getBytes(StandardCharsets.UTF_8));
+		SshServer server = sftpServer(password, newEcKey(), folder);
+		try {
+			ManageConnect c = new ManageConnect(new File(temp, "known_hosts"), true);
+			int port = server.getLocalPort();
+			c.trustHostKey("sftp", "127.0.0.1", port, c.fetchHostKey("sftp", "127.0.0.1", port).getFingerprint());
+			// (the server's password is the text, as typed: the file is not read)
+			assertTrue(namesIn(c.connect("sftp", "127.0.0.1", port, "u", password.toCharArray(), null)).contains("hello.txt"));
+		} finally {
+			server.stop();
+		}
+	}
+
+	@Test
+	void onlyTheTextOfAKeyIsTakenAsAKey() throws Exception {
+		ManageConnect c = new ManageConnect(new File(temp, "known_hosts"), true);
+		String[] notKeys = { "@file:/etc/parley/mail-db.password", "hello", "", "  @keychain:x\n-----BEGIN OPENSSH PRIVATE KEY-----" };
+		for(String text : notKeys) {
+			IOException e = assertThrows(IOException.class, () -> c.connect("sftp", "203.0.113.5", 0, "u", null, text.getBytes(StandardCharsets.UTF_8), null), text);
+			assertTrue(e.getMessage().contains("not a private key"), e.getMessage());
+		}
+		String encrypted = "-----BEGIN RSA PRIVATE KEY-----\nProc-Type: 4,ENCRYPTED\nDEK-Info: AES-128-CBC,00112233445566778899AABBCCDDEEFF\n\nAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n-----END RSA PRIVATE KEY-----\n";
+		IOException e = assertThrows(IOException.class, () -> c.connect("sftp", "203.0.113.5", 0, "u", null, encrypted.getBytes(StandardCharsets.UTF_8), null));
+		assertTrue(e.getMessage().contains("passphrase"), e.getMessage());
+		// (nothing was sent anywhere: the checks come first, so no server was needed)
+		IOException ftp = assertThrows(IOException.class, () -> c.connect("ftp", "203.0.113.5", 0, "u", null, "-----BEGIN X PRIVATE KEY-----".getBytes(StandardCharsets.UTF_8), null));
+		assertTrue(ftp.getMessage().contains("no keys"), ftp.getMessage());
 	}
 }
