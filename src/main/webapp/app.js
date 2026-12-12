@@ -335,6 +335,7 @@
 
 	function markSeen(uid) {
 		var li = document.querySelector('#messageList li[data-uid="' + uid + '"]');
+		document.querySelectorAll('#messageList li.current').forEach(function (x) { x.classList.remove('current'); });   // only one row is the open message
 		if (li) { li.classList.remove('unread'); li.classList.add('current'); }
 		loadFolders().catch(function () {});
 	}
