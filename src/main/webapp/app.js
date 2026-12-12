@@ -406,6 +406,7 @@
 		choices.forEach(function (c) {
 			var b = document.createElement('button');
 			b.type = 'button'; b.className = 'link'; b.textContent = c;
+			b.title = c === s.address ? 'Only this sender' : 'Everyone at ' + c + ' and its subdomains';
 			b.addEventListener('click', function () { $('senderValue').value = c; $('senderValue').focus(); });
 			box.appendChild(b);
 		});

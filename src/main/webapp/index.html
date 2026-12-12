@@ -142,14 +142,14 @@
 	<form method="dialog">
 		<h2>Allow, deny or junk</h2>
 		<p class="hint">Add this to your own allow and deny list. Deny refuses mail from it, junk puts it in your Junk mailbox, and allow lets it past the spam filter. You can change it later under Allow and deny.</p>
-		<label>Address or domain <input id="senderValue" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+		<label>Address or domain <input id="senderValue" title="A full address matches one sender; a domain matches everyone at it and below it" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
 		<p class="hint">Edit it to cover more or less. A full address (<span id="senderExample">name@example.org</span>) matches only that sender. A domain matches everyone at it and at every domain below it, so <span id="senderExampleDomain">example.org</span> also covers mail.example.org. Start from:</p>
 		<p id="senderChoices" class="row"></p>
 		<div class="bar"><span id="senderMessage" role="alert"></span>
-			<button id="senderAllow" type="button" class="parley-look-button">Allow</button>
-			<button id="senderJunk" type="button" class="parley-look-button">Junk</button>
-			<button id="senderDeny" type="button" class="parley-look-button">Deny</button>
-			<button id="senderCancel" type="button" class="parley-look-button">Cancel</button></div>
+			<button id="senderAllow" type="button" class="parley-look-button" title="Allow: mail from this address or domain skips the spam filter">Allow</button>
+			<button id="senderJunk" type="button" class="parley-look-button" title="Junk: mail from this address or domain is delivered to your Junk mailbox">Junk</button>
+			<button id="senderDeny" type="button" class="parley-look-button" title="Deny: mail from this address or domain is refused and never reaches you">Deny</button>
+			<button id="senderCancel" type="button" class="parley-look-button" title="Close without changing your list">Cancel</button></div>
 	</form>
 </dialog>
 
