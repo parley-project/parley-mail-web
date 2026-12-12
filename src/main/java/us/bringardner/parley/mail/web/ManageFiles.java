@@ -7,6 +7,7 @@ import jakarta.servlet.ServletContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import us.bringardner.parley.files.FileSource;
+import us.bringardner.parley.files.viewer.web.FavoritesStore;
 import us.bringardner.parley.files.viewer.web.FileRoot;
 import us.bringardner.parley.files.viewer.web.FilesAccess;
 import us.bringardner.parley.files.viewer.web.FilesHost;
@@ -103,6 +104,13 @@ class ManageFiles implements FilesHost {
 			@Override
 			public ConnectPolicy getConnectPolicy() {
 				return connect;
+			}
+
+			@Override
+			public FavoritesStore getFavoritesStore() {
+				// (in the user registry, as attributes of the user: they go when the user does)
+				Object registry = ctx.getAttribute(MailWebListener.REGISTRY);
+				return registry instanceof UserRegistry ? new RegistryFavorites((UserRegistry) registry, mail.user()) : null;
 			}
 
 			@Override

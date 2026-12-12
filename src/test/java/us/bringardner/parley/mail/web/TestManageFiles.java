@@ -62,6 +62,28 @@ public class TestManageFiles {
 	}
 
 	@Test
+	void favoritesAreKeptInTheRegistryForTheUserAlone() throws Exception {
+		try (MailWebFixture fx = new MailWebFixture()) {
+			MailWebFixture.Browser admin = fx.browser();
+			assertEquals(200, admin.login(MailWebFixture.ROOT, "secret").statusCode());
+			JsonValue s = admin.json(files(fx, admin, "session", false, null));
+			assertTrue(s.get("hasFavorites").bool());
+			String volume = s.get("volumes").element(0).get("id").string();
+			assertEquals(200, files(fx, admin, "favorites/add", true, "{\"name\":\"in files\",\"v\":\"" + volume + "\",\"path\":\"/\"}").statusCode());
+			JsonValue list = admin.json(files(fx, admin, "favorites", false, null)).get("favorites");
+			assertEquals(1, list.elements().size());
+			assertEquals("in files", list.element(0).get("name").string());
+
+			MailWebFixture.Browser boss = fx.browser();
+			assertEquals(200, boss.login(MailWebFixture.BOSS, "secret").statusCode());
+			assertEquals(0, boss.json(files(fx, boss, "favorites", false, null)).get("favorites").elements().size(), "the list is the user's own");
+
+			assertEquals(200, files(fx, admin, "favorites/remove", true, "{\"name\":\"in files\"}").statusCode());
+			assertEquals(0, admin.json(files(fx, admin, "favorites", false, null)).get("favorites").elements().size());
+		}
+	}
+
+	@Test
 	void onlyAnAdministratorOfThePrimaryDomainMayConnectToOtherServers() throws Exception {
 		try (MailWebFixture fx = new MailWebFixture()) {
 			MailWebFixture.Browser domainAdmin = fx.browser();
