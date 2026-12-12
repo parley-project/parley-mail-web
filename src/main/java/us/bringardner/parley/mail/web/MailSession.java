@@ -64,6 +64,17 @@ final class MailSession implements HttpSessionBindingListener {
 		wrongPasswords = 0;
 	}
 
+	/** the user's folder in the FTP area when the user may manage files (an administrator with one), else null */
+	private volatile String filesRoot;
+
+	String filesRoot() {
+		return filesRoot;
+	}
+
+	void filesRoot(String userRoot) {
+		this.filesRoot = userRoot;
+	}
+
 	private int wrongPasswords;
 
 	/**

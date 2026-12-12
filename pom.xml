@@ -74,6 +74,12 @@
 			<version>${project.version}</version>
 		</dependency>
 		<dependency>
+			<!-- Manage files: the Files viewer for a browser, plugged in for an administrator -->
+			<groupId>us.bringardner.parley</groupId>
+			<artifactId>parley-files-viewer-web</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
 			<groupId>us.bringardner.parley</groupId>
 			<artifactId>parley-json-api</artifactId>
 			<version>${project.version}</version>

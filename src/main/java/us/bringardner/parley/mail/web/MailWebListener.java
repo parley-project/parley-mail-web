@@ -46,6 +46,8 @@ public class MailWebListener implements ServletContextListener {
 		if( ctx.getAttribute(LOCATOR) == null ) {
 			ctx.setAttribute(LOCATOR, new FixedServerLocator(settings.imap(), settings.submission(), new DnsServerLocator()));
 		}
+		// Manage files, for an administrator, when the settings name the mail store
+		ManageFiles.install(ctx, settings);
 	}
 
 	private static WebSettings settings(ServletContext ctx) {

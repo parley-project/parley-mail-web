@@ -70,7 +70,7 @@ public class AuthServlet extends HttpServlet {
 		if( ms == null ) {
 			json(resp, 200, "{\"loggedIn\":false}");
 		} else {
-			json(resp, 200, loggedIn(((MailSession) ms).user(), (String) session.getAttribute(CSRF)));
+			json(resp, 200, loggedIn((MailSession) ms, (String) session.getAttribute(CSRF)));
 		}
 	}
 
@@ -114,6 +114,7 @@ public class AuthServlet extends HttpServlet {
 		WebSettings settings = (WebSettings) getServletContext().getAttribute(MailWebListener.SETTINGS);
 		boolean refused = false;
 		MailSession ms = null;
+		String filesRoot = null;
 		if( name == null || name.isEmpty() || password == null || password.isEmpty() || registry == null ) {
 			refused = true;
 		} else {
@@ -129,6 +130,7 @@ public class AuthServlet extends HttpServlet {
 				}
 				switch (result.getStatus()) {
 				case AUTHENTICATED:
+					filesRoot = ManageFiles.userRootOf(getServletContext(), registry, requester(req), result);
 					break;
 				case UNAVAILABLE:
 					json(resp, 503, "{\"error\":\"logins are not available now\"}");
@@ -174,6 +176,7 @@ public class AuthServlet extends HttpServlet {
 			json(resp, 401, "{\"error\":\"login refused\"}");
 			return;
 		}
+		ms.filesRoot(filesRoot);
 		failures.remove(key);
 		// a new session id at login (no session fixation)
 		HttpSession old = req.getSession(false);
@@ -184,11 +187,11 @@ public class AuthServlet extends HttpServlet {
 		String csrf = newToken();
 		session.setAttribute(SESSION, ms);
 		session.setAttribute(CSRF, csrf);
-		json(resp, 200, loggedIn(ms.user(), csrf));
+		json(resp, 200, loggedIn(ms, csrf));
 	}
 
-	private static String loggedIn(String user, String csrf) {
-		return ParleyJson.object().put("loggedIn", true).put("user", user).put("csrf", csrf).build().toString();
+	private static String loggedIn(MailSession ms, String csrf) {
+		return ParleyJson.object().put("loggedIn", true).put("user", ms.user()).put("csrf", csrf).put("files", ms.filesRoot() != null).build().toString();
 	}
 
 	private void logout(HttpServletRequest req, HttpServletResponse resp) throws IOException {

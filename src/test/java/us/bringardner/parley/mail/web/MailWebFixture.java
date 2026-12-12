@@ -32,6 +32,8 @@ final class MailWebFixture implements AutoCloseable {
 	static final String DOMAIN = "example.test";
 	static final String ANN = "ann@" + DOMAIN;
 	static final String BOB = "bob@" + DOMAIN;
+	/** an administrator with a folder in the FTP area */
+	static final String ROOT = "root@" + DOMAIN;
 
 	final FileSource root;
 	final ImapServer imap;
@@ -47,7 +49,8 @@ final class MailWebFixture implements AutoCloseable {
 		users = root.getChild("users.txt");
 		try (OutputStream out = users.getOutputStream()) {
 			out.write(("ann@example.test , secret , READ|WRITE\nbob@example.test , secret , READ|WRITE\n"
-					+ "carol@example.test , secret , READ|WRITE\n").getBytes(StandardCharsets.UTF_8));
+					+ "carol@example.test , secret , READ|WRITE\n"
+					+ "root@example.test , secret , READ|WRITE|ADMIN , userRoot=/example.test\n").getBytes(StandardCharsets.UTF_8));
 		}
 		FileSource store = root.getChild("store");
 		store.mkdirs();
@@ -83,6 +86,15 @@ final class MailWebFixture implements AutoCloseable {
 		System.setProperty(WebSettings.SMTP_PORT, Integer.toString(smtp.getLocalPort()));
 		System.setProperty(WebSettings.SMTP_SECURITY, "NONE");
 
+		// the mail store's FTP area, for Manage files: the administrator's folder has a file in it
+		FileSource ftpStore = root.getChild("ftpstore");
+		FileSource adminFolder = ftpStore.getChild(".ftp").getChild(DOMAIN);
+		adminFolder.mkdirs();
+		try (OutputStream out = adminFolder.getChild("hello.txt").getOutputStream()) {
+			out.write("hello".getBytes(StandardCharsets.UTF_8));
+		}
+		System.setProperty("parley.mail.root", ftpStore.getAbsolutePath());
+
 		System.setProperty(WebSettings.MAX_ATTACHMENT_MB, "1");
 		web = new DevServer(0, "/mail", DevServer.webappDirectory(), f.createTempDirectory("mailwebtomcat"));
 		// the web application finds its servers through this: it counts the questions
@@ -110,7 +122,7 @@ final class MailWebFixture implements AutoCloseable {
 		smtp.stop();
 		imap.stop();
 		for(String k : new String[] { WebSettings.REGISTRY, WebSettings.REGISTRY_FILE, WebSettings.IMAP_HOST, WebSettings.IMAP_PORT, WebSettings.IMAP_SECURITY,
-				WebSettings.SMTP_HOST, WebSettings.SMTP_PORT, WebSettings.SMTP_SECURITY, WebSettings.MAX_ATTACHMENT_MB }) {
+				WebSettings.SMTP_HOST, WebSettings.SMTP_PORT, WebSettings.SMTP_SECURITY, WebSettings.MAX_ATTACHMENT_MB, "parley.mail.root" }) {
 			System.clearProperty(k);
 		}
 		MailTestSupport.deleteAll(root);

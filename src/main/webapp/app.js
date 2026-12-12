@@ -70,6 +70,7 @@
 		if (loggedIn) {
 			csrf = session.csrf;
 			$('who').textContent = session.user;
+			$('filesMenu').hidden = !session.files;
 			startApp();
 		} else {
 			csrf = null;
@@ -549,6 +550,9 @@
 
 	// ---------------------------------------------------------------- change password
 	function pwMessage(text) { $('pwMessage').textContent = text || ''; }
+	// Manage files (an administrator): the Files viewer, in a tab of its own so the mail stays where it is
+	$('filesMenu').addEventListener('click', function () { window.open('parley-files/viewer.html', '_blank', 'noopener'); });
+
 	$('passwordMenu').addEventListener('click', function () {
 		$('pwCurrent').value = ''; $('pwNew').value = ''; $('pwAgain').value = '';
 		pwMessage('');

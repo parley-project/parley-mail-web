@@ -56,6 +56,13 @@ public final class WebSettings {
 
 	private final Properties file;
 
+	/** a copy of what the settings files say (not the environment or system properties) */
+	public Properties properties() {
+		Properties copy = new Properties();
+		copy.putAll(file);
+		return copy;
+	}
+
 	/** settings with no file: the environment and the system properties only (tests) */
 	public WebSettings() {
 		this(new Properties());
