@@ -80,6 +80,27 @@
 			<version>${project.version}</version>
 		</dependency>
 		<dependency>
+			<!-- Manage files, Connect: ftp and sftp servers (the sftp library is the Parley ssh one) -->
+			<groupId>us.bringardner.parley</groupId>
+			<artifactId>parley-files-ftp</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>us.bringardner.parley</groupId>
+			<artifactId>parley-files-sftp</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>us.bringardner.parley</groupId>
+			<artifactId>parley-files-sftp-parley-ssh</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
+			<groupId>us.bringardner.parley</groupId>
+			<artifactId>parley-ssh</artifactId>
+			<version>${project.version}</version>
+		</dependency>
+		<dependency>
 			<groupId>us.bringardner.parley</groupId>
 			<artifactId>parley-json-api</artifactId>
 			<version>${project.version}</version>

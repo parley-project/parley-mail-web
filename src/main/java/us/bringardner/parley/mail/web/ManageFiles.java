@@ -17,6 +17,7 @@ import us.bringardner.parley.iam.Requester;
 import us.bringardner.parley.iam.UserRegistry;
 import us.bringardner.parley.iam.permission.BasicParleyPermission;
 import us.bringardner.parley.iam.permission.StandardPermissions;
+import us.bringardner.parley.files.viewer.web.ConnectPolicy;
 import us.bringardner.parley.mail.store.FtpArea;
 
 /**
@@ -32,6 +33,8 @@ class ManageFiles implements FilesHost {
 
 	/** servlet context attribute: the {@link FtpArea}, when the settings name the mail store */
 	static final String AREA = "parley.mail.web.ftpArea";
+	/** servlet context attribute: the {@link ManageConnect} rule (the file of trusted ssh keys is named by {@value ManageConnect#KNOWN_HOSTS}) */
+	static final String CONNECT = "parley.mail.web.connect";
 
 	private final ServletContext ctx;
 
@@ -47,6 +50,7 @@ class ManageFiles implements FilesHost {
 			MailLog.LOG.log(System.Logger.Level.INFO, "mail: no Manage files: " + e.getMessage());
 			return;
 		}
+		ctx.setAttribute(CONNECT, new ManageConnect(new java.io.File(settings.get(ManageConnect.KNOWN_HOSTS, ManageConnect.DEFAULT_KNOWN_HOSTS)), false));
 		FilesViewerWeb.install(ctx, new ManageFiles(ctx));
 	}
 
@@ -72,6 +76,16 @@ class ManageFiles implements FilesHost {
 		return root.toString();
 	}
 
+	/** true when the user's folder is the top of the FTP area: the primary domain's users have it (the suite's rule) */
+	static boolean isTop(String userRoot) {
+		for(String seg : userRoot.trim().replace('\\', '/').split("/")) {
+			if( !seg.isEmpty() ) {
+				return false;
+			}
+		}
+		return true;
+	}
+
 	@Override
 	public FilesAccess access(HttpServletRequest request) {
 		HttpSession session = request.getSession(false);
@@ -82,7 +96,14 @@ class ManageFiles implements FilesHost {
 		MailSession mail = (MailSession) ms;
 		String csrf = (String) session.getAttribute(AuthServlet.CSRF);
 		FtpArea area = (FtpArea) ctx.getAttribute(AREA);
+		// (only an administrator of the primary domain, whose folder is the top of the FTP area, may connect elsewhere)
+		ConnectPolicy connect = isTop(mail.filesRoot()) ? (ConnectPolicy) ctx.getAttribute(CONNECT) : null;
 		return new FilesAccess() {
+
+			@Override
+			public ConnectPolicy getConnectPolicy() {
+				return connect;
+			}
 
 			@Override
 			public String getUser() {

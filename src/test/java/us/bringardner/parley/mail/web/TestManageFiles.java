@@ -62,6 +62,32 @@ public class TestManageFiles {
 	}
 
 	@Test
+	void onlyAnAdministratorOfThePrimaryDomainMayConnectToOtherServers() throws Exception {
+		try (MailWebFixture fx = new MailWebFixture()) {
+			MailWebFixture.Browser domainAdmin = fx.browser();
+			assertEquals(200, domainAdmin.login(MailWebFixture.ROOT, "secret").statusCode());
+			JsonValue s = domainAdmin.json(files(fx, domainAdmin, "session", false, null));
+			assertFalse(s.get("canConnect").bool(), "an administrator of another domain has no Connect");
+			assertEquals(403, files(fx, domainAdmin, "connect", true, "{\"scheme\":\"ftp\",\"host\":\"203.0.113.5\"}").statusCode());
+			assertEquals(403, files(fx, domainAdmin, "hostkey", true, "{\"scheme\":\"sftp\",\"host\":\"203.0.113.5\"}").statusCode());
+
+			MailWebFixture.Browser boss = fx.browser();
+			assertEquals(200, boss.login(MailWebFixture.BOSS, "secret").statusCode());
+			s = boss.json(files(fx, boss, "session", false, null));
+			assertTrue(s.get("canConnect").bool());
+			assertEquals("ftp", s.get("schemes").element(0).string());
+			assertEquals("sftp", s.get("schemes").element(1).string());
+			// the rule for hosts is applied to what the page asks for
+			HttpResponse<String> local = files(fx, boss, "connect", true, "{\"scheme\":\"ftp\",\"host\":\"127.0.0.1\"}");
+			assertEquals(400, local.statusCode());
+			assertTrue(local.body().contains("can't be used here"), local.body());
+			assertEquals(400, files(fx, boss, "connect", true, "{\"scheme\":\"sftp\",\"host\":\"169.254.169.254\"}").statusCode(), "the cloud's metadata address");
+			assertEquals(400, files(fx, boss, "hostkey", true, "{\"scheme\":\"sftp\",\"host\":\"localhost\"}").statusCode());
+			assertEquals(400, files(fx, boss, "connect", true, "{\"scheme\":\"webdav\",\"host\":\"203.0.113.5\"}").statusCode(), "WebDAV is not offered");
+		}
+	}
+
+	@Test
 	void theOptionIsInThePage() throws Exception {
 		try (MailWebFixture fx = new MailWebFixture()) {
 			MailWebFixture.Browser b = fx.browser();

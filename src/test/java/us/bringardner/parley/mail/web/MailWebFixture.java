@@ -34,6 +34,8 @@ final class MailWebFixture implements AutoCloseable {
 	static final String BOB = "bob@" + DOMAIN;
 	/** an administrator with a folder in the FTP area */
 	static final String ROOT = "root@" + DOMAIN;
+	/** an administrator of the primary domain: its folder is the top of the FTP area */
+	static final String BOSS = "boss@" + DOMAIN;
 
 	final FileSource root;
 	final ImapServer imap;
@@ -50,7 +52,8 @@ final class MailWebFixture implements AutoCloseable {
 		try (OutputStream out = users.getOutputStream()) {
 			out.write(("ann@example.test , secret , READ|WRITE\nbob@example.test , secret , READ|WRITE\n"
 					+ "carol@example.test , secret , READ|WRITE\n"
-					+ "root@example.test , secret , READ|WRITE|ADMIN , userRoot=/example.test\n").getBytes(StandardCharsets.UTF_8));
+					+ "root@example.test , secret , READ|WRITE|ADMIN , userRoot=/example.test\n"
+					+ "boss@example.test , secret , READ|WRITE|ADMIN , userRoot=/\n").getBytes(StandardCharsets.UTF_8));
 		}
 		FileSource store = root.getChild("store");
 		store.mkdirs();

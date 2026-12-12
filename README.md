@@ -68,8 +68,21 @@ menu. It opens the Files viewer ([parley-files-viewer-web](https://github.com/pa
 on the user's folder in the FTP area, the same files the FTP server gives that user. The viewer has no login of its
 own: it answers from the web mail's login session and its token. The option is there only when the settings name the
 mail store (`parley.mail.root` or `parley.mail.dataStore`, and optionally `parley.mail.ftp.root`, `primaryRoot`,
-`domainRoot`: the settings the suite's servers use, read by `FtpArea` in parley-mail). Connect to other servers and
-Favorites are off. Whether a user is an administrator is decided when the user logs in.
+`domainRoot`: the settings the suite's servers use, read by `FtpArea` in parley-mail). Favorites are off. Whether a
+user is an administrator is decided when the user logs in.
+
+**Connect.** An administrator of the primary domain (the one whose folder is the top of the FTP area) also has
+*Connect to a server* in the Go menu, to open an **ftp** or **sftp** server from the web server, as fsh's `connect`
+does. Administrators of other domains have none. The rules (`ManageConnect`):
+
+- any host, except an address that only means this machine or the network next to it (loopback, `0.0.0.0`, link-local
+  such as the cloud's metadata address 169.254.169.254, multicast);
+- an sftp server's key must be in the known_hosts file named by `parley.mail.web.knownHosts` (default
+  `/etc/parley/known_hosts`, which the web server must be able to write; it is made when the first key is trusted).
+  A server not in it shows its fingerprint and the user may **Trust** it, as fsh's `trust-host` does: the key is fetched
+  again when the user clicks, and added only if its fingerprint is the one shown. A key that differs from the trusted
+  one is never replaced here (edit the file after asking the server's owner);
+- the password is not kept, and a connection closes when the login session ends.
 
 ## Safety
 
