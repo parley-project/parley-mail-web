@@ -398,16 +398,26 @@
 	$('sender').addEventListener('click', function () {
 		var s = senderParts();
 		if (!s) { say('This message has no sender address.', true); return; }
-		$('senderAddress').textContent = s.address;
-		$('senderDomain').textContent = s.domain;
-		$('senderKindAddress').checked = true;
+		// the choices: the address, then the domain and each parent domain (never just the last label)
+		var choices = [s.address], labels = s.domain.split('.');
+		for (var k = 0; k < labels.length - 1; k++) { choices.push(labels.slice(k).join('.')); }
+		var box = $('senderChoices');
+		box.textContent = '';
+		choices.forEach(function (c) {
+			var b = document.createElement('button');
+			b.type = 'button'; b.className = 'link'; b.textContent = c;
+			b.addEventListener('click', function () { $('senderValue').value = c; $('senderValue').focus(); });
+			box.appendChild(b);
+		});
+		$('senderExample').textContent = s.address;
+		$('senderExampleDomain').textContent = labels.length > 2 ? labels.slice(1).join('.') : s.domain;
+		$('senderValue').value = s.address;
 		$('senderMessage').textContent = '';
 		$('senderDialog').showModal();
 	});
 	function senderAdd(action) {
-		var s = senderParts();
-		if (!s) { return; }
-		var value = $('senderKindDomain').checked ? s.domain : s.address;
+		var value = $('senderValue').value.trim();
+		if (!value) { $('senderMessage').textContent = 'Enter an address or a domain.'; return; }
 		postJson('account/access', { entry: action + ' ' + value }).then(function () {
 			$('senderDialog').close();
 			say(action === 'deny' ? 'Mail from ' + value + ' will be refused' : action === 'junk' ? 'Mail from ' + value + ' will go to Junk' : 'Allowing mail from ' + value);

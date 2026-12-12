@@ -140,10 +140,11 @@
 
 <dialog id="senderDialog">
 	<form method="dialog">
-		<h2>Allow or deny</h2>
+		<h2>Allow, deny or junk</h2>
 		<p class="hint">Add this to your own allow and deny list. Deny refuses mail from it, junk puts it in your Junk mailbox, and allow lets it past the spam filter. You can change it later under Allow and deny.</p>
-		<label><input type="radio" name="senderKind" id="senderKindAddress" value="address" checked> Only this sender: <b id="senderAddress"></b></label>
-		<label><input type="radio" name="senderKind" id="senderKindDomain" value="domain"> Everyone at this domain: <b id="senderDomain"></b></label>
+		<label>Address or domain <input id="senderValue" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+		<p class="hint">Edit it to cover more or less. A full address (<span id="senderExample">name@example.org</span>) matches only that sender. A domain matches everyone at it and at every domain below it, so <span id="senderExampleDomain">example.org</span> also covers mail.example.org. Start from:</p>
+		<p id="senderChoices" class="row"></p>
 		<div class="bar"><span id="senderMessage" role="alert"></span>
 			<button id="senderAllow" type="button" class="parley-look-button">Allow</button>
 			<button id="senderJunk" type="button" class="parley-look-button">Junk</button>
