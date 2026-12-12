@@ -25,7 +25,8 @@
 		]
 	}).then(function () {
 		if (typeof ParleyLook !== 'undefined') {
-			$('look').appendChild(ParleyLook.button());
+			$('lookMenu').hidden = false;
+			$('lookMenu').addEventListener('click', function () { ParleyLook.open(); });
 		}
 	});
 
