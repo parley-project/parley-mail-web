@@ -484,7 +484,7 @@
 	});
 
 	// ---------------------------------------------------------------- aliases and forwarding
-	function accountMessage(text) { $('accountMessage').textContent = text || ''; }
+	function accountMessage(text) { $('accountMessage').textContent = text || ''; $('accessMessage').textContent = text || ''; }
 
 	function listItem(list, text, note, waiting, onRemove, label) {
 		var li = document.createElement('li');
@@ -542,9 +542,14 @@
 		accountMessage('');
 		$('aliasName').value = '';
 		$('forwardAddress').value = '';
-		$('accessValue').value = '';
 		getJson('account').then(function (a) { renderAccount(a); $('accountDialog').showModal(); }).catch(failed);
 	});
+	$('accessMenu').addEventListener('click', function () {
+		accountMessage('');
+		$('accessValue').value = '';
+		getJson('account').then(function (a) { renderAccount(a); $('accessDialog').showModal(); }).catch(failed);
+	});
+	$('accessClose').addEventListener('click', function () { $('accessDialog').close(); });
 	$('accountClose').addEventListener('click', function () { $('accountDialog').close(); });
 	$('aliasAdd').addEventListener('click', function () {
 		var name = $('aliasName').value.trim();
@@ -594,6 +599,7 @@
 	$('composeForm').addEventListener('submit', function (ev) { ev.preventDefault(); });
 	$('folderDialog').querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
 	$('accountDialog').querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
+	$('accessDialog').querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
 
 	// ---------------------------------------------------------------- start
 	api('session').then(function (r) { return r.json(); }).then(show).catch(function () { show({ loggedIn: false }); });
