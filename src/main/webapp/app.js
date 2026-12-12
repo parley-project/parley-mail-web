@@ -26,7 +26,6 @@
 	}).then(function () {
 		if (typeof ParleyLook !== 'undefined') {
 			$('look').appendChild(ParleyLook.button());
-			$('loginLook').appendChild(ParleyLook.button());
 		}
 	});
 
