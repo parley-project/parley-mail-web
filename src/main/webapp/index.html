@@ -58,6 +58,7 @@
 					<button id="unread" type="button" class="parley-look-button">Mark unread</button>
 					<select id="moveTo" aria-label="Move to"></select>
 					<button id="delete" type="button" class="parley-look-button">Delete</button>
+					<button id="sender" type="button" class="parley-look-button" title="Allow or deny mail from this sender or domain">Allow / deny&hellip;</button>
 					<button id="source" type="button" class="parley-look-button" title="Show the message as it was received, headers and all">View source</button>
 				</div>
 				<h2 id="subject"></h2>
@@ -134,6 +135,19 @@
 		<p class="hint" id="domainAccessHint" hidden>Your domain&rsquo;s entries, which an administrator keeps:</p>
 		<ul id="domainAccessList" class="items"></ul>
 		<div class="bar"><span id="accessMessage" role="alert"></span><button id="accessClose" type="button" class="parley-look-button">Close</button></div>
+	</form>
+</dialog>
+
+<dialog id="senderDialog">
+	<form method="dialog">
+		<h2>Allow or deny</h2>
+		<p class="hint">Add this to your own allow and deny list. Deny refuses mail from it; allow lets it past the spam filter. You can change it later under Allow and deny.</p>
+		<label><input type="radio" name="senderKind" id="senderKindAddress" value="address" checked> Only this sender: <b id="senderAddress"></b></label>
+		<label><input type="radio" name="senderKind" id="senderKindDomain" value="domain"> Everyone at this domain: <b id="senderDomain"></b></label>
+		<div class="bar"><span id="senderMessage" role="alert"></span>
+			<button id="senderAllow" type="button" class="parley-look-button">Allow</button>
+			<button id="senderDeny" type="button" class="parley-look-button">Deny</button>
+			<button id="senderCancel" type="button" class="parley-look-button">Cancel</button></div>
 	</form>
 </dialog>
 

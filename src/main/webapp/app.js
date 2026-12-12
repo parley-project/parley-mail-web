@@ -389,6 +389,34 @@
 	}
 
 	$('compose').addEventListener('click', function () { openComposer({}, 'New message'); });
+	// the sender of the open message, or its domain, goes into the user's own allow or deny list
+	function senderParts() {
+		var f = current && current.from && current.from.length ? current.from[0].address : '';
+		var at = f.lastIndexOf('@');
+		return at > 0 ? { address: f.toLowerCase(), domain: f.slice(at + 1).toLowerCase() } : null;
+	}
+	$('sender').addEventListener('click', function () {
+		var s = senderParts();
+		if (!s) { say('This message has no sender address.', true); return; }
+		$('senderAddress').textContent = s.address;
+		$('senderDomain').textContent = s.domain;
+		$('senderKindAddress').checked = true;
+		$('senderMessage').textContent = '';
+		$('senderDialog').showModal();
+	});
+	function senderAdd(action) {
+		var s = senderParts();
+		if (!s) { return; }
+		var value = $('senderKindDomain').checked ? s.domain : s.address;
+		postJson('account/access', { entry: action + ' ' + value }).then(function () {
+			$('senderDialog').close();
+			say((action === 'deny' ? 'Mail from ' : 'Allowing mail from ') + value + (action === 'deny' ? ' will be refused' : ''));
+		}).catch(function (e) { $('senderMessage').textContent = e.message; });
+	}
+	$('senderAllow').addEventListener('click', function () { senderAdd('allow'); });
+	$('senderDeny').addEventListener('click', function () { senderAdd('deny'); });
+	$('senderCancel').addEventListener('click', function () { $('senderDialog').close(); });
+	$('senderDialog').querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
 	$('source').addEventListener('click', function () {
 		if (!current) { return; }
 		window.open(base + 'api/mail/source?folder=' + encodeURIComponent(folder) + '&uid=' + current.uid, '_blank', 'noopener');
