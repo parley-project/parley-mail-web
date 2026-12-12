@@ -42,6 +42,12 @@ body.compact #messageList li { padding: .2em .5em; }
 #attachments a, #files li { border: 1px solid var(--accent); border-radius: 4px; padding: .2em .6em; color: inherit; }
 #text { white-space: pre-wrap; overflow-wrap: anywhere; font-family: inherit; margin: 0; }
 #text .quote { color: var(--look-muted, #666); border-left: 3px solid #ccc; padding-left: 6px; }
+#text .q2 { border-left-color: #9ab; }
+#text .q3 { border-left-color: #789; }
+#text .q4 { border-left-color: #567; }
+#text .sig { color: var(--look-muted, #777); opacity: .75; font-size: .9em; }
+#textImages { margin-top: .8em; }
+#textImages img { display: block; max-width: 100%; height: auto; margin: 0 0 .6em 0; border: 1px solid #ccc; border-radius: 4px; }
 #text a { word-break: break-all; }
 /* the Message text setting: the text of a message and the composer in the look's fixed-width font */
 body.fixed-text #text, body.fixed-text #body { font-family: var(--look-mono, ui-monospace, monospace); }

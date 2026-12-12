@@ -261,13 +261,21 @@
 	}
 
 	// Plain text is shown as text (never as markup); web addresses and e-mail addresses become links, and
-	// quoted lines (starting with >) are marked so a long thread is easier to follow.
+	// quoted lines (starting with >) are marked, deeper replies more strongly, and the signature after a -- line is dimmed.
 	var LINK = /(https?:\/\/[^\s<>"]+|www\.[^\s<>"]+|[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})/g;
 	function renderText(el, text) {
 		el.textContent = '';
+		var inSignature = false;
 		String(text).split('\n').forEach(function (line, i, lines) {
 			var row = document.createElement('span');
-			if (/^\s*>/.test(line)) { row.className = 'quote'; }
+			var quoted = /^(\s*>)+/.exec(line);
+			if (quoted) {
+				var depth = quoted[0].split('>').length - 1;       // > is one level, > > or >> two, ...
+				row.className = 'quote q' + Math.min(depth, 4);
+			} else if (inSignature || /^-- ?$/.test(line)) {
+				inSignature = true;                                  // after a "-- " line the rest is the signature
+				row.className = 'sig';
+			}
 			var last = 0, mt;
 			LINK.lastIndex = 0;
 			while ((mt = LINK.exec(line)) !== null) {
@@ -290,6 +298,20 @@
 		});
 	}
 
+	// the pictures attached to the message are shown under its text (the server sends only png, jpeg, gif and webp as images)
+	function renderImages(el, attachments) {
+		el.textContent = '';
+		attachments.forEach(function (a) {
+			if (!/^image\/(png|jpeg|gif|webp)$/i.test(a.type || '')) { return; }
+			var img = document.createElement('img');
+			img.src = base + 'api/mail/part?folder=' + encodeURIComponent(folder) + '&uid=' + current.uid + '&part=' + encodeURIComponent(a.part) + '&inline=1';
+			img.alt = a.name;
+			img.title = a.name + ' (' + size(a.size) + ')';
+			img.loading = 'lazy';
+			el.appendChild(img);
+		});
+	}
+
 	function renderBody(images) {
 		var m = current;
 		var both = m.hasHtml && m.text;
@@ -301,6 +323,7 @@
 		$('html').hidden = !htmlOn;
 		$('text').hidden = htmlOn;
 		renderText($('text'), m.text || (m.hasHtml ? '' : '(no text)'));
+		renderImages($('textImages'), htmlOn ? [] : m.attachmentList || []);
 		if (htmlOn) {
 			$('html').src = base + 'api/mail/html?folder=' + encodeURIComponent(folder) + '&uid=' + m.uid + (images ? '&images=1' : '');
 		} else {
