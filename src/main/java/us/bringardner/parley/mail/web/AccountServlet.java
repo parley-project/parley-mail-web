@@ -25,7 +25,7 @@ import us.bringardner.parley.mail.Rfc2822Date;
  * The logged-in user's own aliases and forwards (everything below /api/account/):
  * <ul>
  * <li>GET (nothing more): {"user","aliases":[..],"forwards":[..],"pending":[{"id","address","expires"}],"limits":{..}}</li>
- * <li>POST alias {"name"} and alias-remove {"name"}; forward {"address"} and forward-remove {"address"}; pending-cancel {"id"}
+ * <li>POST alias {"name"} and alias-remove {"name"}; access {"entry"} and access-remove {"entry"} (an allow, deny or junk entry of the user's own list, with "access" and "domainAccess" in the GET); forward {"address"} and forward-remove {"address"}; pending-cancel {"id"}
  * (header X-Mail-Csrf). A forward is not used until the owner of the address uses the link in the message this mails to
  * it, whether the address is a user of the registry or not.</li>
  * <li>GET confirm?u=&amp;id= and POST confirm (u, id): the page the link opens and its button. No login: the id is the secret.</li>
@@ -107,6 +107,12 @@ public class AccountServlet extends HttpServlet {
 				break;
 			case "/forward-remove":
 				s.removeForward(ms.user(), text(body, "address"));
+				break;
+			case "/access":
+				s.addAccess(ms.user(), text(body, "entry"));
+				break;
+			case "/access-remove":
+				s.removeAccess(ms.user(), text(body, "entry"));
 				break;
 			case "/password":
 				password(ms, s, body);
@@ -227,11 +233,20 @@ public class AccountServlet extends HttpServlet {
 		for(String x : a.forwards) {
 			forwards.add(x);
 		}
+		JsonArrayBuilder access = ParleyJson.array();
+		for(String x : a.access) {
+			access.add(x);
+		}
+		JsonArrayBuilder domainAccess = ParleyJson.array();
+		for(String x : a.domainAccess) {
+			domainAccess.add(x);
+		}
 		JsonArrayBuilder pending = ParleyJson.array();
 		for(AccountService.Pending p : a.pending) {
 			pending.add(ParleyJson.object().put("id", p.id).put("address", p.address).put("expires", Instant.ofEpochMilli(p.expires).toString()).build());
 		}
 		return ParleyJson.object().put("user", a.user).put("aliases", aliases.build()).put("forwards", forwards.build()).put("pending", pending.build())
+				.put("access", access.build()).put("domainAccess", domainAccess.build())
 				.put("limits", ParleyJson.object().put("forwards", AccountService.MAX_FORWARDS).put("aliases", AccountService.MAX_ALIASES).build()).build().toString();
 	}
 

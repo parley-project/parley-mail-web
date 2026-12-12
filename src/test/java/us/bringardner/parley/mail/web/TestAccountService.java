@@ -25,7 +25,7 @@ import us.bringardner.parley.net.server.FileUserRegistry;
 public class TestAccountService {
 
 	private static final String USERS = "root@b.test , pw , ADMIN\n" + "tony@b.test , pw , READ|WRITE\n" + "pat@b.test , pw , READ|WRITE\n"
-			+ "lee@c.test , pw , READ|WRITE\n" + "off@b.test , pw , READ|WRITE , enabled=false\n" + "group: sales\n" + "domain: b.test\n" + "domain: c.test\n";
+			+ "lee@c.test , pw , READ|WRITE\n" + "off@b.test , pw , READ|WRITE , enabled=false\n" + "group: sales\n" + "domain: b.test , accessList=deny bulk.test;junk 203.0.113.0/24\n" + "domain: c.test\n";
 
 	private FileSource dir;
 	private FileSource file;
@@ -199,5 +199,31 @@ public class TestAccountService {
 			assertFalse(ms.passwordIs("wrong".toCharArray()));
 		}
 		assertFalse(ms.passwordIs("another one".toCharArray()), "after too many wrong tries even the right one is refused");
+	}
+
+	@Test
+	public void aUserKeepsAnAllowAndDenyListOfTheirOwn() throws Exception {
+		AccountService.Account a = service.account("tony@b.test");
+		assertTrue(a.access.isEmpty());
+		assertEquals(List.of("deny bulk.test", "junk 203.0.113.0/24"), a.domainAccess, "the domain's list is shown, not changed here");
+		service.addAccess("tony@b.test", "DENY Spam.Example.org");
+		service.addAccess("tony@b.test", "allow friend@example.net");
+		service.addAccess("tony@b.test", "deny spam.example.org"); // there already
+		assertEquals(List.of("deny spam.example.org", "allow friend@example.net"), service.account("tony@b.test").access);
+		assertTrue(text().contains("accessList=deny spam.example.org;allow friend@example.net"), text());
+		assertTrue(service.account("pat@b.test").access.isEmpty(), "only tony's");
+		assertThrows(IllegalArgumentException.class, () -> service.addAccess("tony@b.test", "block x.test"));
+		assertThrows(IllegalArgumentException.class, () -> service.addAccess("tony@b.test", "deny"));
+		service.removeAccess("tony@b.test", "deny SPAM.example.org");
+		assertEquals(List.of("allow friend@example.net"), service.account("tony@b.test").access);
+		service.removeAccess("tony@b.test", "allow nothing.test"); // nothing to remove: no error
+		service.removeAccess("tony@b.test", "allow friend@example.net");
+		assertFalse(text().contains("tony@b.test , pw , READ|WRITE , accessList"), text());
+		assertTrue(service.account("tony@b.test").access.isEmpty());
+		// at most MAX_ENTRIES
+		for(int i = 0; i < us.bringardner.parley.smtp.abuse.AccessList.MAX_ENTRIES; i++) {
+			service.addAccess("pat@b.test", "deny d" + i + ".test");
+		}
+		assertThrows(IllegalArgumentException.class, () -> service.addAccess("pat@b.test", "deny one-more.test"));
 	}
 }

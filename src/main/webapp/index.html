@@ -119,6 +119,12 @@
 		<p class="hint">You keep your own copy. An address outside gets a message asking its owner to confirm first.</p>
 		<ul id="forwardList2" class="items"></ul>
 		<label>New address <span class="row"><input id="forwardAddress" type="email" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="New forwarding address"><button id="forwardAdd" type="button" class="parley-look-button">Add</button></span></label>
+		<h3>Allow and deny</h3>
+		<p class="hint">Who may send you mail. Each entry is allow, deny or junk and an address or network (192.0.2.0/24), a sender (name@example.org) or a domain (example.org, with its subdomains). Deny refuses the mail, junk puts it in your Junk mailbox, and allow skips the spam filter. If entries match, deny wins over junk, and junk over allow. Your entries come before your domain&rsquo;s.</p>
+		<ul id="accessList" class="items"></ul>
+		<label>New entry <span class="row"><select id="accessAction" aria-label="What to do"><option>deny</option><option>junk</option><option>allow</option></select><input id="accessValue" autocomplete="off" autocapitalize="none" spellcheck="false" aria-label="Address, network, sender or domain"><button id="accessAdd" type="button" class="parley-look-button">Add</button></span></label>
+		<p class="hint" id="domainAccessHint" hidden>Your domain&rsquo;s entries, which an administrator keeps:</p>
+		<ul id="domainAccessList" class="items"></ul>
 		<div class="bar"><span id="accountMessage" role="alert"></span><button id="accountClose" type="button" class="parley-look-button">Close</button></div>
 	</form>
 </dialog>

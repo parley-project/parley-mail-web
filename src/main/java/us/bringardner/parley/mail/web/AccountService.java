@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 import us.bringardner.parley.iam.ParleyPrincipal;
 import us.bringardner.parley.iam.PrincipalChanges;
 import us.bringardner.parley.iam.UserRegistry;
+import us.bringardner.parley.smtp.abuse.AccessList;
 
 /**
  * What a user manages about their own account: the aliases they receive mail for and the addresses their mail is
@@ -69,6 +70,10 @@ final class AccountService {
 		final List<String> aliases = new ArrayList<>();
 		final List<String> forwards = new ArrayList<>();
 		final List<Pending> pending = new ArrayList<>();
+		/** the user's own allow, deny and junk entries */
+		final List<String> access = new ArrayList<>();
+		/** the user's domain's entries, which hold when none of the user's matches (read only here) */
+		final List<String> domainAccess = new ArrayList<>();
 
 		Account(String user) {
 			this.user = user;
@@ -139,6 +144,11 @@ final class AccountService {
 			}
 		}
 		a.forwards.addAll(forwardList(attribute(p, FORWARD)));
+		a.access.addAll(AccessList.parse(attribute(p, AccessList.ATTRIBUTE)).toTexts());
+		ParleyPrincipal d = registry.findDomain(domainOf(p.getName()));
+		if( d != null ) {
+			a.domainAccess.addAll(AccessList.parse(attribute(d, AccessList.ATTRIBUTE)).toTexts());
+		}
 		if( !drop.isEmpty() ) {
 			apply(p, drop);
 		}
@@ -306,6 +316,39 @@ final class AccountService {
 		long expires = time + PENDING_MS;
 		apply(p, new PrincipalChanges().setAttribute(p.getName(), PENDING_PREFIX + id, expires + ";" + a));
 		return new ForwardResult(false, id, expires, a);
+	}
+
+	// ------------------------------------------------------------------ allow and deny list
+
+	/**
+	 * Add an entry to the user's own list ({@code deny example.org}, see {@link AccessList}); one that is there already
+	 * (the same text once read) changes nothing.
+	 *
+	 * @throws IllegalArgumentException if it can't be read or the list is full
+	 */
+	void addAccess(String user, String entry) throws IOException {
+		ParleyPrincipal p = user(user);
+		AccessList.Entry e = AccessList.parseEntry(entry);
+		List<String> now = AccessList.parse(attribute(p, AccessList.ATTRIBUTE)).toTexts();
+		if( now.contains(e.toString()) ) {
+			return;
+		}
+		if( now.size() >= AccessList.MAX_ENTRIES ) {
+			throw new IllegalArgumentException("at most " + AccessList.MAX_ENTRIES + " entries");
+		}
+		List<String> next = new ArrayList<>(now);
+		next.add(e.toString());
+		apply(p, new PrincipalChanges().setAttribute(p.getName(), AccessList.ATTRIBUTE, AccessList.parseStrict(next).toAttribute()));
+	}
+
+	void removeAccess(String user, String entry) throws IOException {
+		ParleyPrincipal p = user(user);
+		String gone = AccessList.parseEntry(entry).toString();
+		List<String> now = AccessList.parse(attribute(p, AccessList.ATTRIBUTE)).toTexts();
+		List<String> next = new ArrayList<>(now);
+		if( next.remove(gone) ) {
+			apply(p, new PrincipalChanges().setAttribute(p.getName(), AccessList.ATTRIBUTE, AccessList.parseStrict(next).toAttribute()));
+		}
 	}
 
 	void removeForward(String user, String address) throws IOException {

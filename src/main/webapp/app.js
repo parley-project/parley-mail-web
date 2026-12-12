@@ -518,6 +518,18 @@
 		a.pending.forEach(function (p) {
 			listItem(forwards, p.address, 'waiting for its owner to confirm', true, function () { accountAction('pending-cancel', { id: p.id }); }, 'Cancel');
 		});
+		var access = $('accessList'), domainAccess = $('domainAccessList');
+		access.textContent = '';
+		domainAccess.textContent = '';
+		if (!a.access.length) { listItem(access, 'none', '', true, function () {}, ''); access.lastChild.lastChild.hidden = true; }
+		a.access.forEach(function (x) {
+			listItem(access, x, '', false, function () { accountAction('access-remove', { entry: x }); });
+		});
+		$('domainAccessHint').hidden = !a.domainAccess.length;
+		a.domainAccess.forEach(function (x) {
+			listItem(domainAccess, x, '', true, function () {}, '');
+			domainAccess.lastChild.lastChild.hidden = true;
+		});
 		if (!a.forwards.length && !a.pending.length) { listItem(forwards, 'none', '', true, function () {}, ''); forwards.lastChild.lastChild.hidden = true; }
 	}
 
@@ -530,6 +542,7 @@
 		accountMessage('');
 		$('aliasName').value = '';
 		$('forwardAddress').value = '';
+		$('accessValue').value = '';
 		getJson('account').then(function (a) { renderAccount(a); $('accountDialog').showModal(); }).catch(failed);
 	});
 	$('accountClose').addEventListener('click', function () { $('accountDialog').close(); });
@@ -537,6 +550,11 @@
 		var name = $('aliasName').value.trim();
 		if (!name) { accountMessage('Type the name'); return; }
 		accountAction('alias', { name: name }, function () { $('aliasName').value = ''; });
+	});
+	$('accessAdd').addEventListener('click', function () {
+		var value = $('accessValue').value.trim();
+		if (!value) { accountMessage('Type the address, network, sender or domain'); return; }
+		accountAction('access', { entry: $('accessAction').value + ' ' + value }, function () { $('accessValue').value = ''; });
 	});
 	$('forwardAdd').addEventListener('click', function () {
 		var address = $('forwardAddress').value.trim();
