@@ -1,6 +1,5 @@
 package us.bringardner.parley.mail.web;
 
-import java.io.File;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -45,14 +44,14 @@ class ManageConnect implements ConnectPolicy {
 	static final String KNOWN_HOSTS = "parley.mail.web.knownHosts";
 	static final String DEFAULT_KNOWN_HOSTS = "/etc/parley/known_hosts";
 
-	private final File knownHosts;
+	private final FileSource knownHosts;
 	private final boolean allowLocal;
 
 	/**
 	 * @param knownHosts the file of trusted ssh server keys (made when the first key is trusted)
 	 * @param allowLocal true only in tests: a server on this machine
 	 */
-	ManageConnect(File knownHosts, boolean allowLocal) {
+	ManageConnect(FileSource knownHosts, boolean allowLocal) {
 		this.knownHosts = knownHosts;
 		this.allowLocal = allowLocal;
 	}
@@ -106,7 +105,7 @@ class ManageConnect implements ConnectPolicy {
 				props.setProperty("auth", "Password");
 			}
 			// (the setting is the file itself: it can be in any file system)
-			props.put("knownHosts", FileSource.of(knownHosts));
+			props.put("knownHosts", knownHosts);
 		}
 		boolean connected;
 		try {
@@ -204,7 +203,7 @@ class ManageConnect implements ConnectPolicy {
 		checkHost(host);
 		int p = port > 0 ? port : 22;
 		PublicKey key = keyOf(host, p);
-		KnownHosts hosts = new KnownHosts(FileSource.of(knownHosts));
+		KnownHosts hosts = new KnownHosts(knownHosts);
 		String fingerprint = SshPublicKeys.fingerprint(key);
 		String type = SshPublicKeys.toOpenSsh(key).split(" ")[0];
 		HostKeyOffer.State state;
@@ -234,7 +233,7 @@ class ManageConnect implements ConnectPolicy {
 		if( !SshPublicKeys.fingerprint(key).equals(fingerprint) ) {
 			throw new IOException("The key of " + host + " is not the one you were shown: nothing was trusted");
 		}
-		KnownHosts hosts = new KnownHosts(FileSource.of(knownHosts));
+		KnownHosts hosts = new KnownHosts(knownHosts);
 		switch( hosts.check(host, p, key) ) {
 		case TRUSTED:
 			return;

@@ -41,8 +41,8 @@ class ManageConnectTest {
 	private static class Server extends ManageConnect {
 		PublicKey key;
 
-		Server(File knownHosts) {
-			super(knownHosts, false);
+		Server(File knownHosts) throws IOException {
+			super(FileSource.of(knownHosts), false);
 		}
 
 		@Override
@@ -60,7 +60,7 @@ class ManageConnectTest {
 
 	@Test
 	void aServerThatIsThisMachineOrNextToItIsRefused() {
-		ManageConnect c = new ManageConnect(new File(temp, "known_hosts"), false);
+		ManageConnect c = new ManageConnect(FileSource.of(new File(temp, "known_hosts")), false);
 		for(String host : new String[] { "127.0.0.1", "localhost", "::1", "169.254.169.254", "0.0.0.0", "224.0.0.1", "", "a b", "x/y", "u@host" }) {
 			assertThrows(IOException.class, () -> c.checkHost(host), host);
 		}
@@ -132,7 +132,7 @@ class ManageConnectTest {
 		try {
 			File known = new File(temp, "known_hosts");
 			// (the server is on this machine: only a test may use it)
-			ManageConnect c = new ManageConnect(known, true);
+			ManageConnect c = new ManageConnect(FileSource.of(known), true);
 			int port = server.getLocalPort();
 			HostKeyOffer offer = c.fetchHostKey("sftp", "127.0.0.1", port);
 			assertEquals(HostKeyOffer.State.UNKNOWN, offer.getState());
@@ -200,7 +200,7 @@ class ManageConnectTest {
 		KeyPair mine = newEcKey();
 		SshServer server = sftpServer("pw", mine, folder);
 		try {
-			ManageConnect c = new ManageConnect(new File(temp, "known_hosts"), true);
+			ManageConnect c = new ManageConnect(FileSource.of(new File(temp, "known_hosts")), true);
 			int port = server.getLocalPort();
 			c.trustHostKey("sftp", "127.0.0.1", port, c.fetchHostKey("sftp", "127.0.0.1", port).getFingerprint());
 			assertTrue(c.offersKeys("sftp"));
@@ -232,7 +232,7 @@ class ManageConnectTest {
 		Files.write(new File(temp, "secret.txt").toPath(), "not-the-password".getBytes(StandardCharsets.UTF_8));
 		SshServer server = sftpServer(password, newEcKey(), folder);
 		try {
-			ManageConnect c = new ManageConnect(new File(temp, "known_hosts"), true);
+			ManageConnect c = new ManageConnect(FileSource.of(new File(temp, "known_hosts")), true);
 			int port = server.getLocalPort();
 			c.trustHostKey("sftp", "127.0.0.1", port, c.fetchHostKey("sftp", "127.0.0.1", port).getFingerprint());
 			// (the server's password is the text, as typed: the file is not read)
@@ -244,7 +244,7 @@ class ManageConnectTest {
 
 	@Test
 	void onlyTheTextOfAKeyIsTakenAsAKey() throws Exception {
-		ManageConnect c = new ManageConnect(new File(temp, "known_hosts"), true);
+		ManageConnect c = new ManageConnect(FileSource.of(new File(temp, "known_hosts")), true);
 		String[] notKeys = { "@file:/etc/parley/mail-db.password", "hello", "", "  @keychain:x\n-----BEGIN OPENSSH PRIVATE KEY-----" };
 		for(String text : notKeys) {
 			IOException e = assertThrows(IOException.class, () -> c.connect("sftp", "203.0.113.5", 0, "u", null, text.getBytes(StandardCharsets.UTF_8), null), text);

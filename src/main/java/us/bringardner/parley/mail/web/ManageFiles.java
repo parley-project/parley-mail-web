@@ -51,7 +51,11 @@ class ManageFiles implements FilesHost {
 			MailLog.LOG.log(System.Logger.Level.INFO, "mail: no Manage files: " + e.getMessage());
 			return;
 		}
-		ctx.setAttribute(CONNECT, new ManageConnect(new java.io.File(settings.get(ManageConnect.KNOWN_HOSTS, ManageConnect.DEFAULT_KNOWN_HOSTS)), false));
+		try {
+			ctx.setAttribute(CONNECT, new ManageConnect(FileSource.of(settings.get(ManageConnect.KNOWN_HOSTS, ManageConnect.DEFAULT_KNOWN_HOSTS)), false));
+		} catch (IOException e) {
+			MailLog.LOG.log(System.Logger.Level.WARNING, "mail: Connect in Manage files is off, the known hosts file can't be used: " + e.getMessage());
+		}
 		FilesViewerWeb.install(ctx, new ManageFiles(ctx));
 	}
 
