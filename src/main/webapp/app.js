@@ -410,10 +410,11 @@
 		var value = $('senderKindDomain').checked ? s.domain : s.address;
 		postJson('account/access', { entry: action + ' ' + value }).then(function () {
 			$('senderDialog').close();
-			say((action === 'deny' ? 'Mail from ' : 'Allowing mail from ') + value + (action === 'deny' ? ' will be refused' : ''));
+			say(action === 'deny' ? 'Mail from ' + value + ' will be refused' : action === 'junk' ? 'Mail from ' + value + ' will go to Junk' : 'Allowing mail from ' + value);
 		}).catch(function (e) { $('senderMessage').textContent = e.message; });
 	}
 	$('senderAllow').addEventListener('click', function () { senderAdd('allow'); });
+	$('senderJunk').addEventListener('click', function () { senderAdd('junk'); });
 	$('senderDeny').addEventListener('click', function () { senderAdd('deny'); });
 	$('senderCancel').addEventListener('click', function () { $('senderDialog').close(); });
 	$('senderDialog').querySelector('form').addEventListener('submit', function (ev) { ev.preventDefault(); });
