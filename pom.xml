@@ -161,4 +161,30 @@
 		<!-- mail.war deploys at /mail, and the context root in Eclipse is mail too -->
 		<finalName>mail</finalName>
 	</build>
+
+	<!-- A mail store and users in a database (the production layout): mvn -Pmysql-store package puts the JDBC file
+	     source, the JDBC user registry and the MySQL driver in the war (Tomcat has no JDBC drivers of its own, and the
+	     web application's class loader is where the file source looks for one), as the mail admin's and fsh-web's wars have them. -->
+	<profiles>
+		<profile>
+			<id>mysql-store</id>
+			<dependencies>
+				<dependency>
+					<groupId>us.bringardner.parley</groupId>
+					<artifactId>parley-files-jdbc</artifactId>
+					<version>${project.version}</version>
+				</dependency>
+				<dependency>
+					<groupId>us.bringardner.parley</groupId>
+					<artifactId>parley-iam-registry-jdbc</artifactId>
+					<version>${project.version}</version>
+				</dependency>
+				<dependency>
+					<groupId>com.mysql</groupId>
+					<artifactId>mysql-connector-j</artifactId>
+					<version>8.4.0</version>
+				</dependency>
+			</dependencies>
+		</profile>
+	</profiles>
 </project>
