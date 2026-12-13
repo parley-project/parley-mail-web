@@ -84,6 +84,41 @@ public class TestDnsServerLocator {
 	}
 
 	@Test
+	void aFailureIsNotKept() {
+		AtomicInteger questions = new AtomicInteger();
+		DnsServerLocator l = new DnsServerLocator((name, type) -> {
+			questions.incrementAndGet();
+			throw new IOException("DNS is down");
+		}, host -> false, 60000);
+		assertThrows(IOException.class, () -> l.imap("example.org"));
+		int first = questions.get();
+		assertThrows(IOException.class, () -> l.imap("example.org"));
+		assertEquals(first * 2, questions.get(), "the second login asked again");
+	}
+
+	@Test
+	void withoutTimeNothingIsKept() throws Exception {
+		AtomicInteger questions = new AtomicInteger();
+		DnsServerLocator l = new DnsServerLocator((name, type) -> {
+			questions.incrementAndGet();
+			return new ArrayList<>();
+		}, host -> true, 0);
+		l.imap("example.org");
+		int first = questions.get();
+		l.imap("example.org");
+		assertEquals(first * 2, questions.get());
+	}
+
+	@Test
+	void manyDomainsDoNotGrowWithoutLimit() throws Exception {
+		DnsServerLocator l = locator(Map.of(), true, new AtomicInteger());
+		for (int i = 0; i < 5 * 1000; i++) {
+			l.imap("d" + i + ".example.org");
+		}
+		assertEquals("mail.d4999.example.org", l.imap("d4999.example.org").getHost(), "still works past the limit");
+	}
+
+	@Test
 	void fixedServersReplaceDns() throws Exception {
 		Endpoint imap = new Endpoint("h", 1, Security.NONE);
 		FixedServerLocator l = new FixedServerLocator(imap, null, locator(Map.of(), true, new AtomicInteger()));

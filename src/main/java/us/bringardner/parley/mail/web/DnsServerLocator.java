@@ -6,7 +6,7 @@ import java.net.UnknownHostException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.TimeUnit;
 
 import javax.naming.NameNotFoundException;
 import javax.naming.NamingException;
@@ -15,6 +15,7 @@ import javax.naming.directory.Attributes;
 import javax.naming.directory.DirContext;
 import javax.naming.directory.InitialDirContext;
 
+import us.bringardner.parley.core.cache.ExpiringCache;
 import us.bringardner.parley.mail.web.Endpoint.Security;
 
 /**
@@ -33,6 +34,8 @@ import us.bringardner.parley.mail.web.Endpoint.Security;
 public class DnsServerLocator implements ServerLocator {
 
 	public static final long DEFAULT_TTL_MS = 5 * 60 * 1000L;
+	/** At most this many answers are kept; past it the one used least recently is dropped. */
+	private static final int MAX_CACHED = 1000;
 	public static final int IMAPS_PORT = 993;
 	public static final int SUBMISSION_PORT = 587;
 
@@ -48,20 +51,11 @@ public class DnsServerLocator implements ServerLocator {
 		boolean resolves(String host);
 	}
 
-	private static final class Cached {
-		final Endpoint endpoint;
-		final long expires;
-
-		Cached(Endpoint endpoint, long expires) {
-			this.endpoint = endpoint;
-			this.expires = expires;
-		}
-	}
-
 	private final Lookup lookup;
 	private final Resolver resolver;
-	private final long ttl;
-	private final ConcurrentHashMap<String, Cached> cache = new ConcurrentHashMap<>();
+	private final long ttlNanos;
+	/** The answer for each domain asked about (a domain comes from what a user types at login, so the number is bounded). */
+	private final ExpiringCache<String, Endpoint> cache = new ExpiringCache<>(MAX_CACHED);
 
 	public DnsServerLocator() {
 		this(DnsServerLocator::jndiLookup, DnsServerLocator::hasAddress, DEFAULT_TTL_MS);
@@ -70,33 +64,22 @@ public class DnsServerLocator implements ServerLocator {
 	public DnsServerLocator(Lookup lookup, Resolver resolver, long ttlMs) {
 		this.lookup = lookup;
 		this.resolver = resolver;
-		this.ttl = ttlMs;
+		this.ttlNanos = TimeUnit.MILLISECONDS.toNanos(ttlMs);
 	}
 
 	@Override
 	public Endpoint imap(String domain) throws IOException {
-		return cached("imap:" + domain, () -> findImap(domain));
+		return cached("imap:" + domain, k -> findImap(domain));
 	}
 
 	@Override
 	public Endpoint submission(String domain) throws IOException {
-		return cached("submission:" + domain, () -> findSubmission(domain));
+		return cached("submission:" + domain, k -> findSubmission(domain));
 	}
 
-	private interface Finder {
-		Endpoint find() throws IOException;
-	}
-
-	private Endpoint cached(String key, Finder finder) throws IOException {
-		String k = key.toLowerCase(Locale.ROOT);
-		long now = System.currentTimeMillis();
-		Cached c = cache.get(k);
-		if( c != null && c.expires > now ) {
-			return c.endpoint;
-		}
-		Endpoint e = finder.find();
-		cache.put(k, new Cached(e, now + ttl));
-		return e;
+	private Endpoint cached(String key, ExpiringCache.Loader<String, Endpoint, IOException> finder) throws IOException {
+		// a lookup that fails is not kept, so the next login asks again
+		return cache.get(key.toLowerCase(Locale.ROOT), ttlNanos, ttlNanos, finder);
 	}
 
 	private Endpoint findImap(String domain) throws IOException {
