@@ -2,8 +2,8 @@ package us.bringardner.parley.mail.web;
 
 import java.io.IOException;
 import java.io.OutputStream;
-import java.net.URI;
 import java.net.CookieManager;
+import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
@@ -72,7 +72,7 @@ final class MailWebFixture implements AutoCloseable {
 		imap.setLoginFailureDelay(0);
 		imap.startAndWait(10000);
 
-		smtp = new SmtpServer(0, SmtpServer.SMTP_NAME, false, true);
+		smtp = new SmtpServer(0, SmtpServer.SMTP_NAME, false);
 		smtp.setMaildropRoot(store);
 		smtp.setHostname("mx.example.test");
 		smtp.addLocalDomain(DOMAIN);
