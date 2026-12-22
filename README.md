@@ -67,7 +67,7 @@ A user who holds the registry's `admin` permission, and has a `userRoot`, sees *
 menu. It opens the Files viewer ([parley-files-viewer-web](https://github.com/parley-project/parley-files-viewer-web))
 on the user's folder in the FTP area, the same files the FTP server gives that user. The viewer has no login of its
 own: it answers from the web mail's login session and its token. The option is there only when the settings name the
-mail store (`parley.mail.root` or `parley.mail.dataStore`, and optionally `parley.mail.ftp.root`, `primaryRoot`,
+mail store (`parley.mail.dataStore`, and optionally `parley.mail.ftp.root`, `primaryRoot`,
 `domainRoot`: the settings the suite's servers use, read by `FtpArea` in parley-mail). Favorites are off. Whether a
 user is an administrator is decided when the user logs in.
 

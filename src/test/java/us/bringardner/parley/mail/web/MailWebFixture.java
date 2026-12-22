@@ -8,7 +8,6 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
-import java.util.Properties;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import us.bringardner.parley.files.FileSource;
@@ -19,7 +18,6 @@ import us.bringardner.parley.json.ParleyJson;
 import us.bringardner.parley.mail.test.MailTestSupport;
 import us.bringardner.parley.net.lock.Sharing;
 import us.bringardner.parley.net.server.FileUserRegistry;
-import us.bringardner.parley.smtp.queue.MailQueue;
 import us.bringardner.parley.smtp.server.SmtpServer;
 
 /**
@@ -58,10 +56,6 @@ final class MailWebFixture implements AutoCloseable {
 		FileSource store = root.getChild("store");
 		store.mkdirs();
 		us.bringardner.parley.mail.store.MailLocks.writeStoreSettings(store, Sharing.HOST);
-		Properties q = new Properties();
-		q.setProperty("hostname", "mx.example.test");
-		q.setProperty("domains", DOMAIN);
-		MailQueue.writeSettings(store.getChild(SmtpServer.QUEUE_DIRECTORY), q);
 
 		FileUserRegistry registry = new FileUserRegistry();
 		registry.initialize(users);
@@ -96,7 +90,7 @@ final class MailWebFixture implements AutoCloseable {
 		try (OutputStream out = adminFolder.getChild("hello.txt").getOutputStream()) {
 			out.write("hello".getBytes(StandardCharsets.UTF_8));
 		}
-		System.setProperty("parley.mail.root", ftpStore.getAbsolutePath());
+		System.setProperty("parley.mail.dataStore", ftpStore.getAbsolutePath());
 
 		System.setProperty(WebSettings.MAX_ATTACHMENT_MB, "1");
 		web = new DevServer(0, "/mail", DevServer.webappDirectory(), f.createTempDirectory("mailwebtomcat"));
@@ -125,7 +119,7 @@ final class MailWebFixture implements AutoCloseable {
 		smtp.stop();
 		imap.stop();
 		for(String k : new String[] { WebSettings.REGISTRY, WebSettings.REGISTRY_FILE, WebSettings.IMAP_HOST, WebSettings.IMAP_PORT, WebSettings.IMAP_SECURITY,
-				WebSettings.SMTP_HOST, WebSettings.SMTP_PORT, WebSettings.SMTP_SECURITY, WebSettings.MAX_ATTACHMENT_MB, "parley.mail.root" }) {
+				WebSettings.SMTP_HOST, WebSettings.SMTP_PORT, WebSettings.SMTP_SECURITY, WebSettings.MAX_ATTACHMENT_MB, "parley.mail.dataStore" }) {
 			System.clearProperty(k);
 		}
 		MailTestSupport.deleteAll(root);
